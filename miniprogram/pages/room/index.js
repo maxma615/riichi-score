@@ -7,7 +7,7 @@ const {
 } = require("../../utils/score-history");
 const { api, nonce, avatar, error, apiBase } = require("../../utils/api");
 const { parseInvite } = require("../../utils/invite");
-const { roundStatus } = require("../../utils/settlement-view");
+const { roundStatus, matchInfo } = require("../../utils/settlement-view");
 const winds = ["东", "南", "西", "北"];
 const { themedPage } = require("../../theme");
 themedPage(Page, wx, {
@@ -114,6 +114,7 @@ themedPage(Page, wx, {
         !r.history.length && (missing > 0 || r.dealerSelected === false),
       choosingDealer: false,
       status: roundStatus(r),
+      match: matchInfo(r),
       members,
       ranking: [...members].sort(
         (a, b) => b.score - a.score || a.seat - b.seat,
@@ -540,8 +541,9 @@ themedPage(Page, wx, {
   finish() {
     this.confirmCommand("finish", {
       title: "结束这一场？",
-      content:
-        "保留所有记录和点数。未领走的立直供托仍单独显示，续桌前可以撤回结束操作。",
+      content: this.data.match?.target
+        ? "提前结束本场。剩余供托归当前一位，续桌前可撤回。"
+        : "保留所有记录和点数。未领走的立直供托仍单独显示，续桌前可以撤回结束操作。",
       confirmText: "确认结束",
     });
   },

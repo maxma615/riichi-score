@@ -60,7 +60,10 @@ function gameRows(
         net: g.net,
         netText: signed(g.net),
         state: g.finished
-          ? "已结束"
+          ? "已结束" +
+            (g.endReason && g.endReason !== "手动结束"
+              ? " · " + g.endReason
+              : "")
           : g.hands || g.penalties
             ? "进行中"
             : "待开局",
@@ -108,16 +111,39 @@ function handRows(room) {
                 " → " +
                 name(seat) +
                 "　" +
-                signed(h.delta[seat]) +
+                signed(
+                  h.delta[seat] -
+                    (h.end?.potSeat === seat ? h.end.potIncome : 0),
+                ) +
                 " 点",
             );
         }
-        lines.push(
-          "原局重打，本场不变，保留此前供托 " + (h.before?.pot || 0) + " 根。",
-        );
+        if (!h.end)
+          lines.push(
+            "原局重打，本场不变，保留此前供托 " +
+              (h.before?.pot || 0) +
+              " 根。",
+          );
       }
       if (e?.kind === "draw")
         lines.push("听牌　" + (e.tenpai?.map(name).join("、") || "无人听牌"));
+      if (e?.kind === "draw" && e.nagashi?.length)
+        lines.push(
+          "流局满贯　" + e.nagashi.map(name).join("、") + " · 不收听牌罚符",
+        );
+      if (e?.kind === "abort" && e.abortReason)
+        lines.push("途中流局　" + e.abortReason);
+      if (h.end) {
+        lines.push("终局　" + h.end.reason);
+        if (h.end.potIncome)
+          lines.push(
+            "终局供托　" +
+              name(h.end.potSeat) +
+              " 领取 " +
+              h.end.potIncome +
+              " 点",
+          );
+      }
       if (e?.riichi?.length)
         lines.push("立直　" + e.riichi.map(name).join("、"));
       const cycle = Math.floor(h.hand / (4 * n));

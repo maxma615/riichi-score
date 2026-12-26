@@ -8,11 +8,11 @@ import {
   signed,
 } from "./score-history.js";
 import { mountAccountName } from "./account-name.js";
-import { roundStatus, settlementView } from "./settlement-view.js";
+import { matchInfo, roundStatus, settlementView } from "./settlement-view.js";
 import { searchYaku } from "./yaku.js";
 import { lookup } from "./lookup.js";
 import { calculateFu } from "./fu.js";
-import { points, FU } from "./scoring.js";
+import { abortOptions, targetPoints, points, FU } from "./scoring.js";
 const base = document.querySelector("meta[name=app-base]").content;
 const $ = (s) => document.querySelector(s),
   esc = (s) =>
@@ -303,7 +303,7 @@ function renderRoom() {
                   `<button type="button" class="rule-option ${entryOptions[key] ? "is-on" : ""}" data-entry-key="${key}" data-entry-value="${!entryOptions[key]}" aria-pressed="${entryOptions[key]}"><span class="rule-copy"><span class="rule-name">${name}</span><span class="rule-note">${note}</span></span><span class="rule-switch">${entryOptions[key] ? "开启" : "关闭"}<span class="switch-track"></span></span></button>`,
               )
               .join("")}</div>`
-      }<div class="launch">${join ? "" : "<small>开桌后，可扫码入座或手动添加牌友。</small>"}<button class="primary" data-submit>${join ? "加入牌桌" : "创建牌桌"}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></form>${!user && !join ? '<button id="existing" class="text-button">已有昵称？登录查看战绩 ›</button>' : ""}</div>`;
+      }<div class="launch">${join ? "" : `<small>一位未满 ${entryOptions.players === 4 ? "30,000" : "40,000"} 点则${entryOptions.rounds === 1 ? "南" : "西"}入 · 负分击飞</small>`}<button class="primary" data-submit>${join ? "加入牌桌" : "创建牌桌"}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></form>${!user && !join ? '<button id="existing" class="text-button">已有昵称？登录查看战绩 ›</button>' : ""}</div>`;
     $("#entry")
       .querySelectorAll("[data-entry-key]")
       .forEach(
@@ -379,7 +379,8 @@ function renderRoom() {
   const path = scorePath(hands);
   const flagged = hands.filter((h) => h.warning);
   const n = room.rules.players;
-  const status = roundStatus(room);
+  const status = roundStatus(room),
+    match = matchInfo(room);
   const settingUp = !room.finished && !room.history.length;
   const missing = room.members.filter((m) => !m).length;
   const preparing = settingUp && (missing || room.dealerSelected === false);
@@ -397,10 +398,11 @@ function renderRoom() {
       <div class="row"><div><p class="eyebrow">${esc(localStamp(room.history.at(-1)?.createdAt ?? room.createdAt ?? null))}　${n === 4 ? "四人日麻" : "三人日麻 · 自摸损"} · ${room.rules.rounds === 1 ? "东风场" : room.rules.rounds === 2 ? "半庄" : "自由场"}</p><h2>${room.finished ? "牌局已结束 · 本场结算" : roundLabel(room.hand, n)}</h2></div><div class="actions"><button id="back-home">回到主页</button>${room.finished ? "" : '<button id="share">扫码入桌</button>'}</div></div>
       ${
         room.finished
-          ? `<div class="final-ranking">${ranking.map((r, i) => `<div class="ranking-row"><span class="rank-number">${i + 1}</span><b>${esc(r.name)}${r.seat === room.mySeat ? '<span class="badge">你</span>' : ""}</b><span>${r.score.toLocaleString()}<small>总点数</small></span><strong class="${r.net >= 0 ? "positive" : "negative"}">${r.net > 0 ? "+" : ""}${r.net.toLocaleString()}<small>净点数</small></strong></div>`).join("")}</div><button id="rematch" class="primary rematch-button" data-submit>${room.nextRoomId ? "进入下一场牌桌" : "原班人马再开一场"}</button>${room.pot ? `<p>未领取供托 ${room.pot} 根</p>` : ""}`
+          ? `${match.result ? `<div class="next-round match-end">${esc(match.result)}</div>` : ""}<div class="final-ranking">${ranking.map((r, i) => `<div class="ranking-row"><span class="rank-number">${i + 1}</span><b>${esc(r.name)}${r.seat === room.mySeat ? '<span class="badge">你</span>' : ""}</b><span>${r.score.toLocaleString()}<small>总点数</small></span><strong class="${r.net >= 0 ? "positive" : "negative"}">${r.net > 0 ? "+" : ""}${r.net.toLocaleString()}<small>净点数</small></strong></div>`).join("")}</div><button id="rematch" class="primary rematch-button" data-submit>${room.nextRoomId ? "进入下一场牌桌" : "原班人马再开一场"}</button>${room.pot ? `<p>未领取供托 ${room.pot} 根</p>` : ""}`
           : `
       ${preparing ? `<div class="round-status setup-progress" role="status"><strong>${n - missing}<small> / ${n} 人</small></strong><div><b>${missing ? "还差 " + missing + " 人" : "请选择起庄玩家"}</b><span>${missing ? "扫码入桌，或点空位填写玩家" : "按出牌顺序排好座位，庄家坐东"}</span></div></div>` : `<div class="round-status"><strong>${room.honba}<small> 本场</small></strong><div><b>${esc(status.label)}</b><span>${room.dealerSelected === false ? "待选择起庄玩家" : "庄家 · " + esc(status.dealerName)}</span></div></div>`}
       <p class="muted"><span class="riichi-stick" aria-hidden="true"></span>供托 ${room.pot} 根 · ${room.rules.kiriage ? "切上满贯" : "不切上满贯"} · ${room.rules.kazoe ? "累计役满" : "13番起三倍满"}</p>
+      ${match.rule ? `<p class="match-rule${match.inExtra ? " extra" : ""}">${match.rule}</p>` : ""}
       <div class="score-grid">${room.scores.map((score, seat) => `<div class="seat ${room.dealerSelected !== false && room.dealer === seat ? "dealer" : ""}"><p>${room.dealerSelected === false ? "" : windTile("東南西北"[(seat - room.dealer + n) % n])}${esc(seatName(seat))}${room.dealerSelected !== false && room.dealer === seat ? '<span class="badge">庄</span>' : ""}${seat === room.mySeat ? " · 你" : ""}</p><strong>${score.toLocaleString()}</strong><span ${settingUp ? "hidden" : ""} class="${score >= room.rules.start ? "positive" : "negative"}">${score >= room.rules.start ? "+" : ""}${(score - room.rules.start).toLocaleString()}</span>${settingUp ? (!room.members[seat] ? `<button data-add="${seat}">填写玩家</button>` : seat !== room.mySeat ? `<button class="quiet-button" data-remove="${seat}">更换玩家</button>` : "") : ""}</div>`).join("")}</div>
       ${settingUp ? `<div class="pre-game"><div class="choice-row"><button data-length="1" aria-pressed="${room.rules.rounds === 1}" class="${room.rules.rounds === 1 ? "selected" : ""}">东风场</button><button data-length="2" aria-pressed="${room.rules.rounds === 2}" class="${room.rules.rounds === 2 ? "selected" : ""}">半庄 · 东南场</button></div><div class="actions"><button id="sort-seats">调整座位</button><button id="pick-dealer" ${missing ? "disabled" : ""} class="${!missing && preparing ? "primary" : ""}">${room.dealerSelected === false ? "选择起庄玩家" : "更改起庄玩家"}</button></div></div>` : ""}
       <div class="actions"><button id="record" class="${preparing ? "" : "primary"}">记一局</button><button id="finish">结束牌局</button></div>`
@@ -536,7 +538,9 @@ function renderRoom() {
     $("#finish").onclick = () =>
       confirmAction(
         "结束这一场？",
-        "保留所有记录和点数。未领走的立直供托仍单独显示，续桌前可以撤回结束操作。",
+        targetPoints(room.rules)
+          ? "提前结束本场。剩余供托归当前一位，续桌前可撤回。"
+          : "保留所有记录和点数。未领走的立直供托仍单独显示，续桌前可以撤回结束操作。",
         "finish",
       );
 }
@@ -765,7 +769,13 @@ function openSeatOrder() {
 }
 function openRecord() {
   const recordVersion = room.version;
-  recordDraft = { winners: new Map(), tenpai: [], method: "win" };
+  recordDraft = {
+    winners: new Map(),
+    tenpai: [],
+    nagashi: [],
+    abortReason: "",
+    method: "win",
+  };
   ronWinners = new Set();
   recordLoser = -1;
   offender = -1;
@@ -786,6 +796,12 @@ function openRecord() {
               '[data-tenpai-seat][aria-pressed="true"]',
             ),
           ].map((b) => Number(b.dataset.tenpaiSeat));
+        if (recordKind === "draw")
+          recordDraft.nagashi = [
+            ...document.querySelectorAll(
+              '[data-nagashi-seat][aria-pressed="true"]',
+            ),
+          ].map((b) => Number(b.dataset.nagashiSeat));
         recordKind =
           b.dataset.result === "win" ? recordDraft.method : b.dataset.result;
         recordFields();
@@ -882,13 +898,16 @@ function recordFields() {
     b.classList.toggle("selected", selected);
     b.setAttribute("aria-pressed", String(selected));
   });
-  $("#riichi-field").hidden = kind === "chombo";
+  const ranked = !!targetPoints(room.rules);
+  $("#riichi-field").hidden =
+    kind === "chombo" ||
+    (kind === "abort" && recordDraft.abortReason === "四家立直");
   if (kind === "chombo") {
     $("#record-fields").innerHTML =
       `<h2 class="record-question">谁被判诈胡？</h2>
       <p class="muted">仅在全桌确认本局作废时使用。反向满贯，庄家付每人 4,000 点，闲家付庄家 4,000 点、其他闲家各 2,000 点。</p>
       <div class="choice-row winner-picker">${room.members.map((m, seat) => `<button type="button" data-offender="${seat}" aria-pressed="${offender === seat}">${esc(seatName(seat))}${seat === room.dealer ? " · 庄" : ""}</button>`).join("")}</div>
-      <p class="muted">原局重打，不加本场。本局立直棒退回，保留此前供托 ${room.pot} 根。</p>`;
+      <p class="muted">未击飞则原局重打，不加本场。本局立直棒退回，保留此前供托 ${room.pot} 根。</p>`;
     document.querySelectorAll("[data-offender]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -906,7 +925,57 @@ function recordFields() {
     ? `<h2 class="record-question">谁和牌了？</h2><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-winner-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div><div id="method-choice"><h3>怎么和的？</h3><div class="choice-row"><button type="button" data-method="tsumo">自摸</button><button type="button" data-method="ron">荣和</button></div></div><div id="loser-choice"><h3>谁放铳了？</h3><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-loser-seat="${s}">${esc(seatName(s))}</button>`).join("")}</div></div><div id="winning-details">${room.members.map((m, s) => winnerInputs(s, true)).join("")}</div>`
     : kind === "draw"
       ? `<h2 class="record-question">谁听牌了？</h2><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-tenpai-seat="${s}" aria-pressed="${recordDraft.tenpai.includes(s)}">${esc(seatName(s))}</button>`).join("")}</div>`
-      : '<h2 class="record-question">途中流局</h2><p>保留供托与庄家，增加一本场。</p>';
+      : '<h2 class="record-question">途中流局</h2><p>庄家连庄，本场加一，供托保留。不结算听牌罚符。</p>';
+  if (ranked && kind === "draw") {
+    $("#record-fields").insertAdjacentHTML(
+      "beforeend",
+      `
+      <p class="muted">不听罚符共 ${room.rules.players === 3 ? "2,000" : "3,000"} 点，庄家听牌连庄。</p>
+      <details class="nagashi" ${recordDraft.nagashi.length ? "open" : ""}>
+      <summary>流局满贯 · 可多选</summary><p class="muted">选成立者，按满贯自摸代替罚符。仍按听牌决定连庄。</p>
+      <div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-nagashi-seat="${s}" aria-pressed="${recordDraft.nagashi.includes(s)}">${esc(m.name)}</button>`).join("")}</div></details>`,
+    );
+  }
+  if (ranked && kind === "abort") {
+    $("#record-fields").insertAdjacentHTML(
+      "beforeend",
+      `<details class="abort-reasons"><summary id="abort-summary">标注原因（选填）</summary><small>再点已选原因即可取消标注。</small><div class="player-checks">${abortOptions(room.rules.players)
+        .map(
+          (reason) =>
+            `<button type="button" data-abort="${reason}" aria-pressed="${recordDraft.abortReason === reason}">${reason}</button>`,
+        )
+        .join("")}</div></details><p class="muted" id="abort-note"></p>`,
+    );
+    const updateAbort = () => {
+      const all = recordDraft.abortReason === "四家立直";
+      $("#riichi-field").hidden = all;
+      const reason = recordDraft.abortReason;
+      $("#abort-summary").textContent = reason ? "原因 · " + reason : "标注原因（选填）";
+      $("#abort-note").textContent = all ? "自动扣除四家各 1,000 点，供托增加 4 根。" : "";
+      $("#abort-note").hidden = !all;
+      document
+        .querySelectorAll("[data-abort]")
+        .forEach((b) =>
+          b.setAttribute(
+            "aria-pressed",
+            String(b.dataset.abort === recordDraft.abortReason),
+          ),
+        );
+      previewEvent();
+    };
+    document.querySelectorAll("[data-abort]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          recordDraft.abortReason =
+            recordDraft.abortReason === b.dataset.abort ? "" : b.dataset.abort;
+          updateAbort();
+          $(".abort-reasons").open = false;
+          $("#abort-summary").focus({ preventScroll: true });
+        }),
+    );
+    updateAbort();
+    return;
+  }
   if (win) {
     recordDraft.winners.forEach((v, seat) => {
       const el = document.querySelector(`.winner[data-seat="${seat}"]`);
@@ -942,7 +1011,7 @@ function recordFields() {
     syncRecordChoices();
   } else {
     document
-      .querySelectorAll("[data-tenpai-seat]")
+      .querySelectorAll("[data-tenpai-seat],[data-nagashi-seat]")
       .forEach((b) => (b.onclick = () => togglePlayer(b)));
     previewEvent();
   }
@@ -958,7 +1027,10 @@ function syncRecordChoices() {
   document.querySelectorAll("[data-winner-seat]").forEach((b) => {
     const seat = Number(b.dataset.winnerSeat),
       selected = ronWinners.has(seat);
-    b.disabled = !selected && ronWinners.size >= 2;
+    b.disabled =
+      !selected &&
+      ronWinners.size >=
+        (targetPoints(room.rules) ? room.rules.players - 1 : 2);
     b.classList.toggle("selected", selected);
     b.setAttribute("aria-pressed", String(selected));
     const form = document.querySelector(`.winner[data-seat="${seat}"]`);
@@ -992,7 +1064,7 @@ function previewEvent() {
       view = settlementView(room, event);
     const num = (x) => x.toLocaleString();
     $("#preview").innerHTML =
-      `${view.penalty ? `<h3>诈胡赔付明细</h3>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}　<b>${num(t.total)} 点</b></p>`).join("")}` : ""}${view.winning ? `<h3>每人最终支付</h3><table class="payment-table"><thead><tr><th>玩家</th><th>基础点数</th><th>本场加点</th><th>最终支付</th></tr></thead><tbody>${view.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${num(r.base)}</td><td>+${num(r.bonus)}</td><td><b>${num(r.total)}</b></td></tr>`).join("")}</tbody></table>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}：${num(t.base)} + ${num(t.bonus)} = <b>${num(t.total)}</b></p>`).join("")}${view.potIncome ? `<p>供托收入：${esc(view.potName)} 领取 ${num(view.potIncome)} 点</p>` : ""}` : ""}<h3>本局收支</h3>${view.rows.map((r) => `<div class="line"><span>${esc(r.name)}${r.riichi ? ` · 立直支出 ${num(r.riichi)}` : ""}</span><b class="${r.positive ? "positive" : "negative"}">${r.value > 0 ? "+" : ""}${num(r.value)}</b></div>`).join("")}<div class="next-round">${view.next.finished ? "记分后：本场结束，查看总成绩" : "记分后：" + roundLabel(view.next.hand, room.rules.players) + " · <b>" + view.next.honba + " 本场</b><br>" + esc(view.next.dealerName) + " · " + view.next.label}</div>`;
+      `${view.penalty || view.nagashi ? `<h3>${view.nagashi ? "流局满贯支付" : "诈胡赔付明细"}</h3>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}　<b>${num(t.total)} 点</b></p>`).join("")}` : ""}${view.winning ? `<h3>每人最终支付</h3><table class="payment-table"><thead><tr><th>玩家</th><th>基础点数</th><th>本场加点</th><th>最终支付</th></tr></thead><tbody>${view.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${num(r.base)}</td><td>+${num(r.bonus)}</td><td><b>${num(r.total)}</b></td></tr>`).join("")}</tbody></table>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}：${num(t.base)} + ${num(t.bonus)} = <b>${num(t.total)}</b></p>`).join("")}${view.potIncome ? `<p>供托收入：${esc(view.potName)} 领取 ${num(view.potIncome)} 点</p>` : ""}` : ""}<h3>本局收支</h3>${view.rows.map((r) => `<div class="line"><span>${esc(r.name)}${r.riichi ? ` · 立直支出 ${num(r.riichi)}` : ""}</span><b class="${r.positive ? "positive" : "negative"}">${r.value > 0 ? "+" : ""}${num(r.value)}</b></div>`).join("")}<div class="next-round">${view.next.finished ? "本场结束 · " + esc(view.next.result) : (view.next.extension ? view.next.extension + " · " : "记分后 · ") + roundLabel(view.next.hand, room.rules.players) + " · <b>" + view.next.honba + " 本场</b><br>" + esc(view.next.dealerName) + " · " + view.next.label}</div>`;
     $("#record-form [data-submit]").disabled =
       busy || $("#modal").dataset.stale === "true";
   } catch (e) {
@@ -1013,11 +1085,27 @@ function readEvent() {
     return {
       kind,
       riichi,
+      ...(targetPoints(room.rules)
+        ? {
+            nagashi: [
+              ...document.querySelectorAll(
+                '[data-nagashi-seat][aria-pressed="true"]',
+              ),
+            ].map((b) => Number(b.dataset.nagashiSeat)),
+          }
+        : {}),
       tenpai: [
         ...document.querySelectorAll('[data-tenpai-seat][aria-pressed="true"]'),
       ].map((x) => Number(x.dataset.tenpaiSeat)),
     };
-  if (kind === "abort") return { kind, riichi };
+  if (kind === "abort")
+    return {
+      kind,
+      riichi: recordDraft.abortReason === "四家立直" ? [0, 1, 2, 3] : riichi,
+      ...(recordDraft.abortReason
+        ? { abortReason: recordDraft.abortReason }
+        : {}),
+    };
   if (!ronWinners.size) throw Error("请选择和牌玩家");
   if (kind === "win") throw Error("请选择自摸或荣和");
   if (kind === "tsumo" && ronWinners.size !== 1)

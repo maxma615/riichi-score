@@ -61,7 +61,7 @@ test('原班续桌保留身份、并发只开一桌，开局前换人和场长',
  }finally{s.close();}
 });
 
-test('东风和半庄末局换庄自动结算，连庄继续，撤回恢复并持久保存续桌',async()=>{
+test('三麻东风末局未达标南入，连庄继续，撤回恢复并持久保存续桌',async()=>{
  const {mkdtempSync,rmSync,mkdirSync}=await import('node:fs');mkdirSync('.local/test-data',{recursive:true});const dir=mkdtempSync('.local/test-data/rematch-');
  let s=new Store(dir+'/data.sqlite');try{
   const a=s.session('整场测试');let r=s.create(a,{players:3,rounds:1,chooseDealer:true});
@@ -69,9 +69,11 @@ test('东风和半庄末局换庄自动结算，连庄继续，撤回恢复并�
   r=cmd('add-player',{seat:1,name:'乙'});r=cmd('add-player',{seat:2,name:'丙'});r=cmd('set-dealer',{seat:0});
   for(let i=0;i<2;i++)r=cmd('record',{event:{kind:'draw',tenpai:[],riichi:[]}});
   r=cmd('record',{event:{kind:'draw',tenpai:[2],riichi:[]}});assert.equal(r.finished,false);assert.equal(r.hand,2);
-  r=cmd('record',{event:{kind:'draw',tenpai:[],riichi:[]}});assert.equal(r.finished,true);assert.equal(r.hand,3);
+  r=cmd('record',{event:{kind:'draw',tenpai:[],riichi:[]}});assert.equal(r.finished,false);assert.equal(r.hand,3);
   r=cmd('undo');assert.equal(r.finished,false);assert.equal(r.hand,2);
-  r=cmd('record',{event:{kind:'draw',tenpai:[],riichi:[]}});const id=r.id;const fresh=cmd('rematch');s.close();s=new Store(dir+'/data.sqlite');
+  r=cmd('record',{event:{kind:'draw',tenpai:[],riichi:[]}});for(let i=0;i<3;i++)r=cmd('record',{event:{kind:'draw',tenpai:[]}});
+  assert.equal(r.finished,true);assert.equal(r.history.at(-1).end.reason,"延长场结束");
+  const id=r.id;const fresh=cmd('rematch');s.close();s=new Store(dir+'/data.sqlite');
   assert.equal(s.get(id,a).finished,true);assert.equal(s.get(fresh.id,a).dealerSelected,false);
   assert.equal(s.command(a,id,{action:'rematch',version:1,nonce:crypto.randomUUID()}).id,fresh.id);
  }finally{s.close();rmSync(dir,{recursive:true,force:true});}
@@ -84,7 +86,7 @@ test('四麻半庄南四与旧桌兼容，续桌删除后可重新开桌',()=>{
   const saved=s.raw(r.id);saved.hand=7;saved.dealer=3;s.save(saved);r=s.get(r.id,a);
   const send=(action,extra={})=>s.command(a,r.id,{action,version:r.version,nonce:crypto.randomUUID(),...extra});
   r=send('record',{event:{kind:'abort',riichi:[]}});assert.equal(r.finished,false);
-  r=send('record',{event:{kind:'win',method:'tsumo',winners:[{seat:0,han:3,fu:30}],riichi:[]}});assert.equal(r.finished,true);assert.equal(r.hand,8);
+  r=send('record',{event:{kind:'win',method:'tsumo',winners:[{seat:0,han:5,fu:30}],riichi:[]}});assert.equal(r.finished,true);assert.equal(r.hand,8);
   let next=send('rematch');s.command(a,next.id,{action:'delete',version:next.version,nonce:crypto.randomUUID()});r=s.get(r.id,a);
   const replacement=send('rematch');assert.notEqual(replacement.id,next.id);
   const legacy=s.raw(replacement.id);delete legacy.rules.rounds;legacy.hand=7;legacy.dealer=3;legacy.dealerSelected=true;s.save(legacy);r=s.get(legacy.id,a);

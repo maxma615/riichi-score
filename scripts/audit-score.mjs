@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
-import { settle } from "../src/scoring.js";
+import { settle, finishMatch } from "../src/scoring.js";
 
 const fields = ["scores", "dealer", "hand", "honba", "pot", "finished"];
 const matches = (a, b) => fields.every((k) => isDeepStrictEqual(a[k], b?.[k]));
@@ -27,9 +27,9 @@ function replay(room) {
     )
       return false;
     if (h.kind === "finish") {
-      if (!isDeepStrictEqual(h.delta, Array(rules.players).fill(0)))
-        return false;
-      state.finished = true;
+      const delta=Array(rules.players).fill(0);
+      finishMatch(state,delta,"手动结束");
+      if (!isDeepStrictEqual(h.delta, delta)) return false;
       continue;
     }
     if (!h.event || h.event.kind !== h.kind) return false;

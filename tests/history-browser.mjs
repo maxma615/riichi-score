@@ -44,6 +44,9 @@ try {
         },
       });
     const room = store.raw(r.id);
+    // These synthetic tables represent completed games under the earlier fixed length.
+    delete room.rules.match;
+    room.finished=true;
     // Old clients could accept this conflicting draw. Retain its original outcome.
     if (i === 0) {
       const h = room.history.at(-1);

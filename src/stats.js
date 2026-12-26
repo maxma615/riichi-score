@@ -25,13 +25,14 @@ export function monthlyStats(rooms, userId, month, profile = () => null) {
     const seat = room.members.findIndex((m) => m?.id === userId);
     if (seat < 0) continue;
     for (const h of room.history) {
-      if (h.kind === "finish" || ym.format(new Date(h.createdAt)) !== month)
+      const manual = h.kind === "finish";
+      if ((manual && !h.end?.potIncome) || ym.format(new Date(h.createdAt)) !== month)
         continue;
       const penalty = h.kind === "chombo";
       if (penalty) {
         result.penalties++;
-        result.penaltyNet += h.delta[seat];
-      } else {
+        result.penaltyNet += h.delta[seat] - (h.end?.potSeat === seat ? h.end.potIncome : 0);
+      } else if (!manual) {
         result.hands++;
         result.maxGain = Math.max(result.maxGain, h.delta[seat]);
         result.maxLoss = Math.min(result.maxLoss, h.delta[seat]);
@@ -64,7 +65,7 @@ export function monthlyStats(rooms, userId, month, profile = () => null) {
           };
           peers.set(m.id, peer);
         }
-        if (!penalty) peer.hands++;
+        if (!penalty && !manual) peer.hands++;
         peer.net += h.delta[seat];
       }
     }

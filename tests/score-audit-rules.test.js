@@ -180,7 +180,11 @@ for (const n of [3, 4])
           winners: [{ seat: (dealer + 1) % n, fu: 30, han: 3 }],
         });
         assert.equal(win.next.pot, 0);
-        assert.equal(!!win.next.finished, dealer === n - 1);
+        assert.equal(
+          !!win.next.finished,
+          dealer === n - 1 &&
+            Math.max(...win.next.scores) >= (n === 4 ? 30000 : 40000),
+        );
       }
   });
 
@@ -208,7 +212,7 @@ test("非法结算和抵触的立直、听牌不入账，已结束牌局禁止�
   assert.deepEqual(r, table(4));
 });
 
-test("三四麻所有双响顺序与放铳位置，供托归最近赢家，三麻本场每家每本100", () => {
+test("三四麻所有双响顺序与放铳位置，本场和供托仅归最近赢家", () => {
   for (const n of [3, 4])
     for (let d = 0; d < n; d++)
       for (let loser = 0; loser < n; loser++)
@@ -229,12 +233,14 @@ test("三四麻所有双响顺序与放铳位置，供托归最近赢家，三�
             };
             const { next, delta } = settle(r, e);
             const expected = Array(n).fill(0);
+            const recipient = (loser + Math.min(i, j)) % n;
             for (const s of seats) {
-              const p = (s === d ? 12000 : 8000) + (n - 1) * 200;
+              const p =
+                (s === d ? 12000 : 8000) +
+                (s === recipient ? (n - 1) * 200 : 0);
               expected[s] += p;
               expected[loser] -= p;
             }
-            const recipient = (loser + Math.min(i, j)) % n;
             expected[recipient] += 2000;
             expected[loser] -= 1000;
             assert.deepEqual(delta, expected);
@@ -288,7 +294,7 @@ test("罚付可回看和撤回，独立计算月净点与和牌率，续桌后�
   assert.throws(() => send("undo"), /已续桌/);
 });
 
-test("超出速查的 100 本场显示范围后仍可记分，三四麻荒牌罚符总额均为 3000", () => {
+test("超出速查的 100 本场显示范围后仍可记分，三麻荒牌罚符 2000，四麻 3000", () => {
   for (const n of [3, 4]) {
     const r = table(n);
     r.honba = 101;
@@ -309,7 +315,7 @@ test("超出速查的 100 本场显示范围后仍可记分，三四麻荒牌罚
       const plain = delta.map((v, i) => v + (tenpai.includes(i) ? 1000 : 0));
       assert.equal(
         plain.reduce((sum, v) => sum + Math.max(v, 0), 0),
-        tenpai.length === 0 || tenpai.length === n ? 0 : 3000,
+        tenpai.length === 0 || tenpai.length === n ? 0 : n === 3 ? 2000 : 3000,
       );
       assert.equal(next.pot, tenpai.length);
       assert.equal(next.dealer, tenpai.includes(0) ? 0 : 1);

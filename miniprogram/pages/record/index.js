@@ -1,6 +1,11 @@
 const { api, nonce, error } = require("../../utils/api");
 const { roundStatus, settlementView } = require("../../utils/settlement-view");
-const { FU, points } = require("../../utils/scoring");
+const {
+  FU,
+  points,
+  targetPoints,
+  abortOptions,
+} = require("../../utils/scoring");
 const { themedPage } = require("../../theme");
 themedPage(Page, wx, {
   data: {
@@ -26,6 +31,12 @@ themedPage(Page, wx, {
     loser: -1,
     riichi: [],
     tenpai: [],
+    nagashi: [],
+    nagashiFlags: [],
+    maxWinners: 2,
+    abortReason: "",
+    showReasons: false,
+    showNagashi: false,
     yakuman: 0,
     saving: false,
     preview: null,
@@ -52,8 +63,12 @@ themedPage(Page, wx, {
         });
         return;
       }
+      const ranked = !!targetPoints(room.rules);
       this.setData({
         room,
+        ranked,
+        maxWinners: ranked ? room.rules.players - 1 : 2,
+        abortOptions: abortOptions(room.rules.players),
         status: roundStatus(room),
         names: room.members.map((m) => m?.name || "空位"),
         winForms: room.members.map((_, seat) => ({
@@ -86,7 +101,7 @@ themedPage(Page, wx, {
       d = this.data;
     let winners;
     if (d.winners.includes(seat)) winners = d.winners.filter((s) => s !== seat);
-    else if (d.winners.length < 2) winners = [...d.winners, seat];
+    else if (d.winners.length < d.maxWinners) winners = [...d.winners, seat];
     else return;
     this.setData({
       winners,
@@ -138,6 +153,34 @@ themedPage(Page, wx, {
     this.nonce = null;
     this.refresh();
   },
+  toggleNagashi(e) {
+    const seat = Number(e.currentTarget.dataset.seat);
+    const selected = this.data.nagashi;
+    const nagashi = selected.includes(seat)
+      ? selected.filter((i) => i !== seat)
+      : [...selected, seat];
+    this.setData({
+      nagashi,
+      nagashiFlags: this.data.names.map((_, i) => nagashi.includes(i)),
+    });
+    this.nonce = null;
+    this.refresh();
+  },
+  toggleReasons() {
+    this.setData({ showReasons: !this.data.showReasons });
+  },
+  toggleNagashiOptions() {
+    this.setData({ showNagashi: !this.data.showNagashi });
+  },
+  setAbort(e) {
+    const reason = e.currentTarget.dataset.reason;
+    this.setData({
+      showReasons: false,
+      abortReason: this.data.abortReason === reason ? "" : reason,
+    });
+    this.nonce = null;
+    this.refresh();
+  },
   toggleTenpai(e) {
     const seat = Number(e.currentTarget.dataset.seat);
     const tenpai = this.data.tenpai.includes(seat)
@@ -157,8 +200,18 @@ themedPage(Page, wx, {
       return { kind: d.kind, offender: d.offender };
     }
     if (d.kind === "draw")
-      return { kind: d.kind, tenpai: d.tenpai, riichi: d.riichi };
-    if (d.kind === "abort") return { kind: d.kind, riichi: d.riichi };
+      return {
+        kind: d.kind,
+        tenpai: d.tenpai,
+        riichi: d.riichi,
+        ...(d.ranked ? { nagashi: d.nagashi } : {}),
+      };
+    if (d.kind === "abort")
+      return {
+        kind: d.kind,
+        riichi: d.abortReason === "四家立直" ? [0, 1, 2, 3] : d.riichi,
+        ...(d.abortReason ? { abortReason: d.abortReason } : {}),
+      };
     if (d.kind === "win") {
       if (!d.winners.length) throw Error("请选择和牌玩家");
       if (!d.method) throw Error("请选择自摸或荣和");

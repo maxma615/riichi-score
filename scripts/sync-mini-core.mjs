@@ -2,7 +2,17 @@ import { readFileSync, writeFileSync } from "node:fs";
 for (const [name, exports] of [
   [
     "scoring",
-    ["ValidationError", "FU", "integer", "points", "defaults", "settle"],
+    [
+      "ValidationError",
+      "FU",
+      "integer",
+      "points",
+      "defaults",
+      "settle",
+      "targetPoints",
+      "abortOptions",
+      "finishMatch",
+    ],
   ],
   [
     "score-history",
@@ -20,7 +30,7 @@ for (const [name, exports] of [
   ["fu", ["calculateFu"]],
   ["yaku", ["YAKU", "searchYaku", "mahjongTerm"]],
   ["lookup", ["lookup"]],
-  ["settlement-view", ["roundStatus", "settlementView"]],
+  ["settlement-view", ["roundStatus", "settlementView", "matchInfo"]],
 ]) {
   const source = readFileSync(
     new URL(`../src/${name}.js`, import.meta.url),
@@ -32,8 +42,8 @@ for (const [name, exports] of [
       "const { FU, points } = require('./scoring');",
     )
     .replace(
-      'import { points, settle } from "./scoring.js";',
-      "const { points, settle } = require('./scoring');",
+      'import { points, settle, targetPoints } from "./scoring.js";',
+      "const { points, settle, targetPoints } = require('./scoring');",
     )
     .replace("structuredClone(state)", "JSON.parse(JSON.stringify(state))");
   writeFileSync(

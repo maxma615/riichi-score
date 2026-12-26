@@ -30,6 +30,10 @@ test("只读核算区分流局待核对、手动结束和损坏的牌谱，继�
   });
   const before = store.raw(r.id);
   // Recreate a pre-validation record without admitting it through current input checks.
+  delete before.rules.match;
+  delete before.history[1].end;
+  before.history[1].delta = [0, 0, 0];
+  before.pot = 1;
   before.history[0].event.tenpai = [0];
   before.history[0].delta = [3000, -2500, -1500];
   before.scores = [38000, 32500, 33500];

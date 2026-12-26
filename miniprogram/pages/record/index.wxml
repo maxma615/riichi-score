@@ -26,12 +26,12 @@
 <view class="row winner-picker">
 <button wx:for="{{names}}" wx:key="index" data-key="offender" data-value="{{index}}" bindtap="choose" aria-pressed="{{offender===index}}" class="{{offender===index?'selected':''}}">{{item}}{{index===room.dealer?' · 庄':''}}</button>
 </view>
-<view class="small">原局重打，不加本场。本局立直棒退回，保留此前供托 {{room.pot}} 根。</view>
+<view class="small">未击飞则原局重打，不加本场。本局立直棒退回，保留此前供托 {{room.pot}} 根。</view>
 </block>
 <block wx:if="{{kind==='win'}}">
 <view class="record-question">谁和牌了？</view>
 <view class="row winner-picker">
-<button wx:for="{{names}}" wx:key="index" data-seat="{{index}}" bindtap="selectWinner" aria-pressed="{{winnerFlags[index]}}" class="{{winnerFlags[index]?'selected':''}}" disabled="{{!winnerFlags[index] && winners.length>=2}}">{{item}}</button>
+<button wx:for="{{names}}" wx:key="index" data-seat="{{index}}" bindtap="selectWinner" aria-pressed="{{winnerFlags[index]}}" class="{{winnerFlags[index]?'selected':''}}" disabled="{{!winnerFlags[index] && winners.length>=maxWinners}}">{{item}}</button>
 </view>
 <view wx:if="{{winners.length}}">
 <view class="heading">怎么和的？</view>
@@ -66,7 +66,16 @@
 </view>
 </block>
 </block>
-<block wx:if="{{kind!=='chombo'}}">
+<block wx:if="{{ranked && kind==='abort'}}">
+  <view class="small">庄家连庄，本场加一，供托保留。不结算听牌罚符。</view>
+  <button class="plain" bindtap="toggleReasons" aria-expanded="{{showReasons}}">{{showReasons?'▾':'▸'}} {{abortReason?'原因 · '+abortReason:'标注原因（选填）'}}</button>
+  <view wx:if="{{showReasons && abortReason}}" class="small">再点已选原因即可取消标注。</view>
+  <view wx:if="{{showReasons}}" class="choice-grid">
+    <button wx:for="{{abortOptions}}" wx:key="*this" data-reason="{{item}}" aria-pressed="{{abortReason===item}}" class="{{abortReason===item?'selected':''}}" bindtap="setAbort">{{item}}</button>
+  </view>
+  <view class="small" wx:if="{{abortReason==='四家立直'}}">自动扣除四家各 1,000 点，供托增加 4 根。</view>
+</block>
+<block wx:if="{{kind!=='chombo' && !(kind==='abort' && abortReason==='四家立直')}}">
 <view class="label"><view class="riichi-stick" aria-hidden="true"></view>本局立直的人</view>
 <view class="row winner-picker">
 <button wx:for="{{names}}" wx:key="index" data-seat="{{index}}" bindtap="toggleRiichi" class="{{riichiFlags[index]?'selected':''}}" aria-pressed="{{riichiFlags[index]}}">{{item}} {{riichiFlags[index]?'· 立直':''}}</button>
@@ -74,15 +83,25 @@
 </block>
 <block wx:if="{{kind==='draw'}}">
 <view class="label">听牌的人</view>
+<view class="small" wx:if="{{ranked}}">不听罚符共 {{names.length===3?'2,000':'3,000'}} 点，庄家听牌连庄。</view>
 <view class="row winner-picker">
 <button wx:for="{{names}}" wx:key="index" data-seat="{{index}}" bindtap="toggleTenpai" class="{{tenpaiFlags[index]?'selected':''}}" aria-pressed="{{tenpaiFlags[index]}}">{{item}} {{tenpaiFlags[index]?'· 听牌':''}}</button>
 </view>
+<block wx:if="{{ranked}}">
+  <button class="plain" bindtap="toggleNagashiOptions" aria-expanded="{{showNagashi}}">{{showNagashi?'▾':'▸'}} 流局满贯{{nagashi.length?' · '+nagashi.length+' 人':''}}</button>
+  <block wx:if="{{showNagashi}}">
+  <view class="small">只选成立者，按满贯自摸代替罚符。仍按听牌决定连庄。</view>
+  <view class="row winner-picker">
+    <button wx:for="{{names}}" wx:key="index" data-seat="{{index}}" bindtap="toggleNagashi" class="{{nagashiFlags[index]?'selected':''}}" aria-pressed="{{nagashiFlags[index]}}">{{item}}</button>
+  </view>
+  </block>
+</block>
 </block>
 </view>
 <view class="card">
-<block wx:if="{{details.penalty && preview}}">
-<view class="heading">诈胡赔付明细</view>
-<view wx:for="{{details.transfers}}" wx:key="to" class="payment-transfer">{{item.fromName}} → {{item.toName}}　{{item.total}} 点</view>
+<block wx:if="{{(details.penalty || details.nagashi) && preview}}">
+<view class="heading">{{details.nagashi?'流局满贯支付':'诈胡赔付明细'}}</view>
+<view wx:for="{{details.transfers}}" wx:key="index" class="payment-transfer">{{item.fromName}} → {{item.toName}}　{{item.total}} 点</view>
 </block>
 <block wx:if="{{details.winning && preview}}">
 <view class="heading">每人最终支付</view>
@@ -107,7 +126,7 @@
 </text>
 <text class="{{item.positive?'positive':'negative'}}">{{item.positive?'+':''}}{{item.value}}</text>
 </view>
-<view wx:if="{{preview}}" class="next-round">{{details.next.finished?'记分后：本场结束，查看总成绩':'记分后：'+details.next.honba+' 本场 · '+details.next.dealerName+' '+details.next.label}}</view>
+<view wx:if="{{preview}}" class="next-round">{{details.next.finished?'本场结束 · '+details.next.result:(details.next.extension||'记分后')+' · '+details.next.round+' · '+details.next.honba+' 本场 · '+details.next.dealerName+' '+details.next.label}}</view>
 <view wx:if="{{error}}">{{error}}</view>
 <button class="primary" bindtap="save" disabled="{{saving || !preview}}" loading="{{saving}}">确认记分</button>
 </view>

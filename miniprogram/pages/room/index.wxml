@@ -20,6 +20,7 @@
 <button bindtap="another" disabled="{{loading}}">回到主页</button>
 </view>
 <block wx:if="{{room.finished}}">
+<view class="result" wx:if="{{match.result}}">{{match.result}}</view>
 <view wx:for="{{ranking}}" wx:key="seat" class="ranking-row">
 <text class="rank-number">{{index+1}}</text>
 <text>{{item.name}}{{item.seat===room.mySeat?' · 你':''}}</text>
@@ -30,6 +31,7 @@
 </view>
 <button class="primary rematch-button" bindtap="rematch" disabled="{{loading}}">{{room.nextRoomId?'进入下一场牌桌':'原班人马再开一场'}}</button>
 <view wx:if="{{room.pot}}">未领取供托 {{room.pot}}根</view>
+<view wx:if="{{match.rule}}" class="{{match.inExtra?'result':'small'}}">{{match.rule}}</view>
 </block>
 <block wx:else>
 <view class="round-status ink-panel"><image class="mist" src="/art/mist.jpg" mode="scaleToFill" aria-hidden="true"/>
@@ -145,6 +147,7 @@
   <button data-rounds="1" bindtap="length" class="{{rounds===1?'selected':''}}">东风场</button>
   <button data-rounds="2" bindtap="length" class="{{rounds===2?'selected':''}}">半庄 · 东南场</button>
 </view>
+<view class="small">一位未满 {{players===4?'30,000':'40,000'}} 点则{{rounds===1?'南':'西'}}入 · 负分击飞</view>
 <view class="rule-options">
 <button class="rule-option {{kiriage?'is-on':''}}" data-key="kiriage" bindtap="rule" aria-pressed="{{kiriage}}" disabled="{{loading}}">
 <view class="rule-copy">

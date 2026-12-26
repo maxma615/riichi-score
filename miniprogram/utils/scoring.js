@@ -86,11 +86,69 @@ function defaults(players = 4) {
   integer(players, 3, 4, "人数");
   return {
     players,
+    match: "ranked",
     start: players === 4 ? 25000 : 35000,
     kiriage: false,
     kazoe: true,
   };
 }
+function targetPoints(rules) {
+  if (!rules.rounds || rules.match !== "ranked") return 0;
+  return rules.players === 3 ? 40000 : 30000;
+}
+
+function abortOptions(players) {
+  return players === 3
+    ? ["九种九牌", "四杠流局"]
+    : ["九种九牌", "四杠流局", "四风连打", "四家立直"];
+}
+
+// set-dealer rotates the starting east to index 0. Ties retain that order.
+function firstSeat(scores) {
+  return scores.indexOf(Math.max(...scores));
+}
+
+// Only settle the table deposits after testing the end condition.
+function finishMatch(next, delta, reason) {
+  next.finished = true;
+  const end = { reason };
+  if (targetPoints(next.rules) && next.pot) {
+    const seat = firstSeat(next.scores);
+    end.potSeat = seat;
+    end.potIncome = next.pot * 1000;
+    next.scores[seat] += end.potIncome;
+    delta[seat] += end.potIncome;
+    next.pot = 0;
+  }
+  return end;
+}
+
+function endReason(state, next, event, keep) {
+  const n = state.rules.players,
+    normal = n * state.rules.rounds;
+  const target = targetPoints(state.rules);
+  if (!target)
+    return state.rules.rounds && next.hand >= normal ? "场长结束" : "";
+  if (next.scores.some((score) => score < 0)) return "击飞";
+  if (
+    event.kind === "abort" ||
+    event.kind === "chombo" ||
+    state.hand < normal - 1
+  )
+    return "";
+  const first = firstSeat(next.scores);
+  const reached = next.scores[first] >= target;
+  if (keep && first === state.dealer && reached)
+    return event.kind === "draw" ? "听牌止" : "和了止";
+  if (state.hand >= normal && reached) {
+    if (keep && event.kind === "win" && event.winners.length > 1) return "";
+    return "延长达标";
+  }
+  if (keep) return "";
+  if (reached) return "末局达标";
+  return next.hand >= normal + n ? "延长场结束" : "";
+}
+
 const seats = (value, n, label) => {
   if (!Array.isArray(value) || new Set(value).size !== value.length)
     throw new ValidationError(`${label}无效`);
@@ -102,6 +160,11 @@ function settle(state, event, { legacy = false } = {}) {
   if (!event || typeof event !== "object")
     throw new ValidationError("请填写结算结果");
   if (state.finished) throw new ValidationError("牌局已结束");
+  const ranked = !!targetPoints(state.rules);
+  if (event.kind !== "draw" && event.nagashi != null)
+    throw new ValidationError("流局满贯仅适用于荒牌流局");
+  if (event.kind !== "abort" && event.abortReason != null)
+    throw new ValidationError("途中流局原因无效");
   let potSeat = null;
   const next = JSON.parse(JSON.stringify(state)),
     n = state.rules.players,
@@ -132,7 +195,7 @@ function settle(state, event, { legacy = false } = {}) {
       n,
       "和牌座位",
     );
-    if (n === 4 && wins.length === 3)
+    if (!ranked && n === 4 && wins.length === 3)
       throw new ValidationError("三家荣和请按途中流局记录");
     if (event.method === "tsumo" && wins.length !== 1)
       throw new ValidationError("自摸只能有一位赢家");
@@ -155,7 +218,7 @@ function settle(state, event, { legacy = false } = {}) {
         method: event.method,
         players: n,
         dealer: w.seat === state.dealer,
-        honba: state.honba,
+        honba: ranked && w.seat !== potSeat ? 0 : state.honba,
         kiriage: state.rules.kiriage,
         kazoe: state.rules.kazoe,
       });
@@ -177,13 +240,25 @@ function settle(state, event, { legacy = false } = {}) {
         "立直者须勾选听牌。若已判定无听立直违规，请改记诈胡。",
       );
     keep = tenpai.includes(state.dealer);
-    if (tenpai.length && tenpai.length < n)
+    const noten = ranked && n === 3 ? 2000 : 3000;
+    const nagashi = seats(event.nagashi ?? [], n, "流局满贯座位");
+    if (nagashi.length) {
+      if (!ranked) throw new ValidationError("旧桌不支持流局满贯");
+      for (const seat of nagashi)
+        for (let other = 0; other < n; other++)
+          if (other !== seat)
+            transfer(
+              other,
+              seat,
+              seat === state.dealer || other === state.dealer ? 4000 : 2000,
+            );
+    } else if (tenpai.length && tenpai.length < n)
       for (let s = 0; s < n; s++)
         delta[s] += tenpai.includes(s)
-          ? 3000 / tenpai.length
-          : -3000 / (n - tenpai.length);
+          ? noten / tenpai.length
+          : -noten / (n - tenpai.length);
     next.honba++;
-    description = "荒牌流局";
+    description = nagashi.length ? "流局满贯" : "荒牌流局";
   } else if (event.kind === "chombo") {
     const offender = integer(event.offender, 0, n - 1, "违规座位");
     if (paid.length || event.winners?.length || event.tenpai?.length)
@@ -204,7 +279,13 @@ function settle(state, event, { legacy = false } = {}) {
   } else if (event.kind === "abort") {
     keep = true;
     next.honba++;
-    description = "途中流局";
+    if (event.abortReason != null) {
+      if (!ranked || !abortOptions(n).includes(event.abortReason))
+        throw new ValidationError("该桌不适用此流局原因");
+      if (event.abortReason === "四家立直" && paid.length !== 4)
+        throw new ValidationError("四家立直须记录四根立直棒");
+    }
+    description = event.abortReason || "途中流局";
   } else throw new ValidationError("结算类型无效");
   if (!keep) {
     next.dealer = (state.dealer + 1) % n;
@@ -212,14 +293,14 @@ function settle(state, event, { legacy = false } = {}) {
   }
   next.scores = state.scores.map((s, i) => s + delta[i]);
   next.pot = pot;
-  if (state.rules.rounds && next.hand >= n * state.rules.rounds)
-    next.finished = true;
+  const reason = endReason(state, next, event, keep);
+  const end = reason ? finishMatch(next, delta, reason) : null;
   if (
-    next.scores.reduce((a, b) => a + b, 0) + pot * 1000 !==
+    next.scores.reduce((a, b) => a + b, 0) + next.pot * 1000 !==
     n * state.rules.start
   )
     throw new ValidationError("点数不守恒");
-  return { next, delta, description, potSeat };
+  return { next, delta, description, potSeat, end };
 }
 
-module.exports = { ValidationError, FU, integer, points, defaults, settle };
+module.exports = { ValidationError, FU, integer, points, defaults, settle, targetPoints, abortOptions, finishMatch };

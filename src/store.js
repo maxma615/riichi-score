@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { drawWarning } from "./score-history.js";
 import { monthlyStats } from "./stats.js";
-import { defaults, settle, integer } from "./scoring.js";
+import { defaults, settle, integer, finishMatch } from "./scoring.js";
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -187,6 +187,7 @@ export class Store {
         id: s.id,
         players: s.rules.players,
         hand: s.hand,
+        endReason:s.history.at(-1)?.end?.reason,
         finished: s.finished,
         scores: [...s.scores],
         mySeat: s.members.findIndex(m => m?.id === u.id),
@@ -276,7 +277,7 @@ export class Store {
         if(!s.finished) throw new HttpError(409,"请先结束当前牌局");
         const created=this.create(u,{...s.rules,chooseDealer:true});
         const next=this.raw(created.id);
-        next.members=structuredClone(s.members);next.rules={...structuredClone(s.rules),rounds:s.rules.rounds??2};
+        next.members=structuredClone(s.members);next.rules={...structuredClone(s.rules),rounds:s.rules.rounds??2,match:"ranked"};
         this.save(next);s.nextRoomId=next.id;
       } else if(input.action === "set-length") {
         if(s.finished || s.history.length) throw new HttpError(409,"开始记分后不能更改场长");
@@ -301,28 +302,30 @@ export class Store {
         s.finished = false;
       } else if (input.action === "finish") {
         if (s.finished) throw new HttpError(409, "牌局已结束");
+        const before=this.snapshot(s), delta=Array(s.rules.players).fill(0);
+        const end=finishMatch(s,delta,"手动结束");
         s.history.push({
-          before: this.snapshot(s),
+          before, end,
           kind: "finish",
           description: "结束牌局",
-          delta: Array(s.rules.players).fill(0),
+          delta,
           createdAt: new Date().toISOString(),
           hand: s.hand,
           honba: s.honba,
         });
-        s.finished = true;
       } else if (input.action === "record") {
         if (s.finished) throw new HttpError(409, "牌局已结束");
         if (s.members.some((m) => !m))
           throw new HttpError(409, "请先为所有座位添加成员");
         if (s.dealerSelected === false) throw new HttpError(409, "请先选择起庄玩家");
         const before = this.snapshot(s),
-          { next, delta, description } = settle(s, input.event);
+          { next, delta, description,end } = settle(s, input.event);
         s = next;
         s.history.push({
           before,
           kind: input.event.kind,
           event: input.event,
+          ...(end ? {end} : {}),
           description,
           delta,
           createdAt: new Date().toISOString(),

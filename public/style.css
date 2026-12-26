@@ -2236,3 +2236,22 @@ body:has(dialog[open]) {
     color: CanvasText;
   }
 }
+.match-rule {
+  color: var(--accent);
+  font-size: 14px;
+  margin: 6px 0 12px;
+}
+.match-rule.extra,
+.match-end {
+  background: var(--selected);
+  color: var(--accent);
+  padding: 12px;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.abort-reasons summary,
+.nagashi summary {
+  padding: 12px 0;
+  color: var(--pine);
+  font-weight: 600;
+}
