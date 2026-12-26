@@ -72,7 +72,21 @@ for (const engine of [chromium, webkit])
         await expect(bottomNav).toBeVisible();
         const bounds = await bottomNav.boundingBox();
         assert.ok(bounds.y + bounds.height <= page.viewportSize().height + 1);
-        assert.ok(bounds.y >= page.viewportSize().height - 120);
+        if (mobile) {
+          assert.ok(bounds.y >= page.viewportSize().height - 120);
+          await expect(page.locator("#rail-toggle")).toBeHidden();
+        } else {
+          const toggle = page.locator("#rail-toggle");
+          assert.equal(bounds.x, 0);
+          assert.ok(bounds.width < 100);
+          await toggle.click();
+          await expect(toggle).toHaveAttribute("aria-expanded", "true");
+          const expanded = await bottomNav.boundingBox();
+          assert.ok(expanded.width > bounds.width);
+          assert.ok(expanded.width <= (await page.locator("#quick").boundingBox()).x);
+          await toggle.click();
+          await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        }
         await page.screenshot({
           path: path.join(out, `${tag}-bottom-nav.png`),
         });
@@ -136,7 +150,7 @@ for (const engine of [chromium, webkit])
           const result = await page.locator(".fu-result").boundingBox();
           const nav = await bottomNav.boundingBox();
           assert.ok(
-            result.y >= 0 && result.y + result.height <= nav.y,
+            result.y >= 0 && result.y + result.height <= (mobile ? nav.y : page.viewportSize().height) && (mobile || result.x >= nav.x + nav.width),
             JSON.stringify({ tag, result, nav }),
           );
           const action = await page.locator("#use-fu").boundingBox();

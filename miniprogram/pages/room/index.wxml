@@ -1,10 +1,12 @@
 <view class="page">
 <view wx:if="{{!room&&!invite}}" class="home-art">
-<view class="title">线下牌桌</view>
-<view class="small">开桌后，可扫码入座或手动添加牌友。</view>
-<view class="sun">
-</view>
-<view class="mountain">
+<view class="title"><text class="spectrum">你好，{{profile.name||'牌友'}}</text>今天怎么打？</view>
+<view class="tiles" aria-hidden="true">
+<view class="dots"><text>●
+●
+●</text></view>
+<view class="red">中</view>
+<view>✦</view>
 </view>
 </view>
 <view wx:if="{{invite}}" class="card">
@@ -119,7 +121,7 @@
 </view>
 </block>
 <block wx:else>
-<view class="card">
+<view class="card setup">
 <view class="between">
 <view class="heading">新建牌桌</view>
 <button class="plain" bindtap="profile">{{profile.name||'编辑资料'}} ›</button>
@@ -168,7 +170,7 @@
 </view>
 <button bindtap="load" wx:if="{{!profile}}">连接微信</button>
 </view>
-<view class="card">
+<view class="card recent">
   <view class="between">
 <view class="heading">最近牌桌</view>
 <button class="plain" bindtap="showHistory">查看战绩 ›</button>

@@ -10,15 +10,15 @@
   ],
   "window": {
     "navigationBarTitleText": "雀叙牌谱",
-    "navigationBarBackgroundColor": "#f7f4ed",
+    "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f7f4ed",
+    "backgroundColor": "#ffffff",
     "pageOrientation": "portrait"
   },
   "tabBar": {
-    "color": "#606d67",
-    "selectedColor": "#234a42",
-    "backgroundColor": "#fffefa",
+    "color": "#535963",
+    "selectedColor": "#0b57d0",
+    "backgroundColor": "#f3f6fc",
     "list": [
       {
         "pagePath": "pages/room/index",

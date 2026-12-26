@@ -12,18 +12,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 16rpx;
-  background: #234a42;
-  color: #ffffff;
+  background: linear-gradient(115deg, #e5f3ff, #e3ecff 54%, #f2eaff);
+  color: #132e54;
   padding: 16rpx 20rpx;
   border-radius: 24rpx;
-  box-shadow: 0 -6rpx 24rpx #0003;
+  box-shadow: 0 -6rpx 24rpx #26479020;
 }
 .fu-summary .score {
   font-size: 52rpx;
   line-height: 1.1;
 }
 .fu-summary .small {
-  color: #dae7df;
+  color: #445571;
   margin-top: 6rpx;
 }
 .fu-summary button {

@@ -102,6 +102,13 @@ async function task(fn) {
       );
   }
 }
+const railToggle = $("#rail-toggle");
+railToggle.onclick = () => {
+  const expanded = document.body.classList.toggle("rail-open");
+  railToggle.setAttribute("aria-expanded", String(expanded));
+  railToggle.setAttribute("aria-label", expanded ? "收起导航" : "展开导航");
+};
+
 function tab(name) {
   for (const key of ["quick", "room", "fu", "me"]) {
     $("#" + key).hidden = key !== name;
@@ -239,23 +246,24 @@ function remember(r, follow = followRoom) {
 function renderRoom() {
   $("#account span").textContent = user?.name || "我的";
   $("#room").classList.toggle("home", !room);
-  $("#room").classList.toggle("newcomer", !room && !user);
   if (!room) {
     const join = new URLSearchParams(location.search).get("join");
     const nameDraft = $("#entry #name")?.value ?? user?.name ?? "";
     const choices = (key, values) =>
       `<div class="choice-row entry-choices">${values.map(([value, label]) => `<button type="button" data-entry-key="${key}" data-entry-value="${value}" class="${entryOptions[key] === value ? "selected" : ""}" aria-pressed="${entryOptions[key] === value}">${label}</button>`).join("")}</div>`;
-    $("#room").innerHTML =
-      `<div class="landscape"><div><h1>${join ? "加入牌桌" : "线下牌桌"}</h1><p>${join ? "填写昵称，加入朋友的牌桌。" : "开桌后，可扫码入座或手动添加牌友。"}</p></div></div><div class="card setup"><h2>${join ? "确认入桌" : "新建牌桌"}</h2><form id="entry"><label ${user && !join ? "hidden" : ""}>我的昵称<input id="name" placeholder="输入昵称" autocomplete="username" maxlength="24" required value="${esc(user?.name ?? nameDraft)}" ${user ? "readonly" : ""}></label>${
+    $("#room").innerHTML = `<div class="welcome">
+        <h1><span class="greeting">你好，${esc(user?.name || "牌友")}</span>${join ? "加入朋友的牌桌" : "今天怎么打？"}</h1>
+      </div>
+      <div class="card setup"><form id="entry"><label ${user && !join ? "hidden" : ""}>我的昵称<input id="name" placeholder="输入你的昵称" autocomplete="username" maxlength="24" required value="${esc(user?.name ?? nameDraft)}" ${user ? "readonly" : ""}></label>${
         join
           ? ""
-          : `<h3>桌型</h3>${choices("players", [
+          : `<div class="settings"><div><h3>桌型</h3>${choices("players", [
               [4, "四人日麻<small>25,000 起点</small>"],
               [3, "三人日麻<small>35,000 起点</small>"],
-            ])}<h3>场长</h3>${choices("rounds", [
+            ])}</div><div><h3>场长</h3>${choices("rounds", [
               [1, "东风场"],
               [2, "半庄 · 东南场"],
-            ])}<div class="rule-options">${[
+            ])}</div></div><div class="rule-options">${[
               ["kiriage", "切上满贯", "4番30符 / 3番60符"],
               ["kazoe", "累计役满", "13番起"],
             ]
@@ -264,7 +272,7 @@ function renderRoom() {
                   `<button type="button" class="rule-option ${entryOptions[key] ? "is-on" : ""}" data-entry-key="${key}" data-entry-value="${!entryOptions[key]}" aria-pressed="${entryOptions[key]}"><span class="rule-copy"><span class="rule-name">${name}</span><span class="rule-note">${note}</span></span><span class="rule-switch">${entryOptions[key] ? "开启" : "关闭"}<span class="switch-track"></span></span></button>`,
               )
               .join("")}</div>`
-      }<div class="actions"><button class="primary" data-submit>${join ? "加入牌桌" : "创建牌桌"}</button></div></form>${!user && !join ? '<button id="existing" class="text-button">已有昵称？登录查看战绩 ›</button>' : ""}</div>`;
+      }<div class="launch">${join ? "" : "<small>开桌后，可扫码入座或手动添加牌友。</small>"}<button class="primary" data-submit>${join ? "加入牌桌" : "创建牌桌"}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></form>${!user && !join ? '<button id="existing" class="text-button">已有昵称？登录查看战绩 ›</button>' : ""}</div>`;
     $("#entry")
       .querySelectorAll("[data-entry-key]")
       .forEach(
@@ -1140,7 +1148,7 @@ async function renderMe(cachedGames) {
   const me = $("#me");
   if (!user) {
     me.innerHTML =
-      '<div class="landscape"><div><h1>我的战绩</h1><p>登录后查看过去的牌桌和每月收支。</p></div></div><div id="login"></div>';
+      '<div class="welcome login-intro"><h1 class="greeting">我的战绩</h1><p>登录后查看过去的牌桌和每月收支。</p></div><div id="login"></div>';
     mountAccountName($("#login"), { api, changed: accountNameChanged });
     return;
   }
@@ -1154,7 +1162,7 @@ async function renderMe(cachedGames) {
   const label = filters.month === currentMonth() ? "本月" : "该月";
   const peer = (title, item) =>
     `<div><small>${title}</small><p>${item ? esc(item.name) + ' <b class="' + tone(item.net) + '">' + signed(item.net) + "</b>" : "暂无"}</p></div>`;
-  me.innerHTML = `<div class="between page-heading"><h1>我的战绩</h1><button id="edit-profile">编辑昵称</button></div>
+  me.innerHTML = `<div class="between page-heading"><h1 class="greeting">我的战绩</h1><button id="edit-profile">编辑昵称</button></div>
     <div class="review-grid"><aside>
     <div class="card overview">
       <div class="month-counter"><button data-step="-1" aria-label="上个月">‹</button><button id="stats-month" aria-label="选择月份">${y} 年 ${Number(m)} 月 ⌄</button><button data-step="1" aria-label="下个月" ${filters.month >= currentMonth() ? "disabled" : ""}>›</button></div>
@@ -1169,7 +1177,7 @@ async function renderMe(cachedGames) {
     </details></aside>
     <section class="card game-history">
       <div class="between"><h2>对局历史记录</h2><button class="text-button" id="scope"></button></div>
-      <input id="search" type="search" aria-label="搜索牌友" placeholder="搜索牌友，多人用空格分隔" value="${esc(filters.query)}">
+      <div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="搜索牌友" placeholder="搜索牌友，多人用空格分隔" value="${esc(filters.query)}"></div>
       <div class="filters"><div class="choice-row">${[
         [0, "全部"],
         [3, "三麻"],
