@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "test": "node --test tests/*.test.js && npm run test:rules",
     "test:browser": "node tests/browser.mjs",
+    "test:history": "node tests/history-browser.mjs",
     "sync:mini": "node scripts/sync-mini-core.mjs",
     "build": "node scripts/build-online.mjs",
     "test:online": "node --test tests/online*.test.js",

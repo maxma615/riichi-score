@@ -21,7 +21,7 @@ test('雀叙牌谱发布包只有线下记分页面，不保留隐藏联机入�
     'pages/record/index', 'pages/me/index', 'pages/profile/index', 'pages/yaku/index']);
   assert.equal(app.subPackages?.length || app.subpackages?.length || 0, 0);
   assert.deepEqual(readdirSync(path.join(root, 'utils')).sort(),
-    ['api.js', 'fu.js', 'invite.js', 'lookup.js', 'scoring.js', 'settlement-view.js', 'yaku.js']);
+    ['api.js', 'fu.js', 'invite.js', 'lookup.js', 'score-history.js', 'scoring.js', 'settlement-view.js', 'yaku.js']);
   for (const file of files(root)) {
     const relative = path.relative(root, file);
     assert.doesNotMatch(relative, /(?:^|[/\\])online(?:[-./\\]|$)|(?:^|[/\\])assets[/\\]/);

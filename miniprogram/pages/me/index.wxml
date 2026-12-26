@@ -1,1 +1,66 @@
-<view class="page"><view class="title">我的牌谱</view><view class="card"><view class="row" bindtap="profile"><image wx:if="{{profile.avatar}}" class="avatar" src="{{profile.avatar}}"/><text>{{profile.name || '设置头像与昵称'}}</text></view><view class="label">月份</view><view class="counter"><button data-step="-1" bindtap="month" aria-label="上个月">‹</button><text>{{month}}</text><button data-step="1" bindtap="month" aria-label="下个月">›</button></view></view><view class="card" wx:if="{{stats}}"><view class="heading">本月收支</view><view class="score {{stats.net>=0?'positive':'negative'}}">{{stats.net>=0?'+':''}}{{stats.net}}</view><view class="line"><text>参与局数</text><text>{{stats.hands}}</text></view><view class="line"><text>和牌</text><text>{{stats.wins}}次 · 自摸{{stats.tsumo}} / 荣和{{stats.ron}}</text></view><view class="line"><text>被胡</text><text>{{stats.hit}}次</text></view><view class="line"><text>放铳</text><text>{{stats.dealin}}局</text></view><view class="monthly-summary">{{stats.summary}}</view></view><view class="card" wx:if="{{stats}}"><view class="heading">本月牌缘</view><view class="fortune-grid"><view><view class="label">带福之人</view><view wx:if="{{stats.best}}">{{stats.best.name}} <text class="positive">+{{stats.best.net}}</text></view><view wx:else>还未遇到</view></view><view><view class="label">带负之人</view><view wx:if="{{stats.worst}}">{{stats.worst.name}} <text class="negative">{{stats.worst.net}}</text></view><view wx:else>还未遇到</view></view></view><view class="small">与你同桌时的净收支</view></view><view class="card" wx:if="{{stats}}"><view class="heading">同桌收支</view><view wx:if="{{stats.best}}" class="line"><text>赢得最多 · {{stats.best.name}}</text><text class="positive">+{{stats.best.net}}</text></view><view wx:if="{{stats.worst}}" class="line"><text>输得最多 · {{stats.worst.name}}</text><text class="negative">{{stats.worst.net}}</text></view><view wx:for="{{stats.peers}}" wx:key="id" class="line"><view class="row"><image wx:if="{{item.avatar}}" class="avatar" src="{{item.avatar}}"/><text>{{item.name}} · {{item.hands}}局</text></view><text class="{{item.net>=0?'positive':'negative'}}">{{item.net>=0?'+':''}}{{item.net}}</text></view><view wx:if="{{!stats.peers.length}}" class="empty">这个月还没有牌局</view></view><view class="card" wx:if="{{profile}}"><view class="heading">对局历史记录</view><block wx:for="{{games}}" wx:key="id"><button data-id="{{item.id}}" bindtap="openHistory"><view class="line"><text>{{item.players}}人桌 · {{item.finished?'已结束':'进行中'}}</text><text class="{{item.net>=0?'positive':'negative'}}">{{item.net>0?'+':''}}{{item.net}} 点</text></view><view>{{item.namesText}}</view><view class="small">{{item.hands}}局记录 · 查看牌谱</view></button></block><view wx:if="{{!games.length}}" class="empty">还没有对局记录</view></view></view>
+<view class="page">
+  <view class="between">
+    <view class="title">我的战绩</view>
+    <button class="plain" bindtap="profile">编辑资料</button>
+  </view>
+  <view class="card overview">
+    <view class="between">
+      <button bindtap="month" data-step="-1" aria-label="上个月">‹</button>
+      <button bindtap="picker">{{month}} ⌄</button>
+      <button bindtap="month" data-step="1" aria-label="下个月" disabled="{{month>=today}}">›</button>
+    </view>
+    <view wx:if="{{picking}}" class="row">
+      <button wx:for="{{months}}" wx:key="*this" data-month="{{item}}" bindtap="pickMonth">{{item}}</button>
+    </view>
+    <view class="between metrics" wx:if="{{stats}}">
+      <view>{{month===today?'本月':'该月'}}净点数<view class="net">{{stats.total}}</view></view>
+      <view>局数<view>{{stats.hands}}</view></view>
+      <view>和牌率<view>{{stats.winRate}}%</view></view>
+      <view>放铳率<view>{{stats.dealinRate}}%</view></view>
+    </view>
+  </view>
+  <view class="card peers" wx:if="{{stats}}">
+    <button class="plain" bindtap="expand">{{expanded?'收起':'展开'}}月度明细与同桌收支</button>
+    <block wx:if="{{expanded}}">
+      <view class="monthly-summary">{{stats.summary}}</view>
+      <view class="line">和牌 {{stats.wins}} 次 · 自摸 {{stats.tsumo}} / 荣和 {{stats.ron}}</view>
+      <view class="line">被胡 {{stats.hit}} 次 · 放铳 {{stats.dealin}} 局</view>
+      <view class="line">带福之人　{{stats.best?stats.best.name:'暂无'}}</view>
+      <view class="line">带负之人　{{stats.worst?stats.worst.name:'暂无'}}</view>
+      <view class="small">与你同桌时，你的累计净点</view>
+      <view wx:for="{{stats.peers}}" wx:key="id" class="line">
+        <view class="row"><image wx:if="{{item.avatar}}" class="avatar" src="{{item.avatar}}"/><text>{{item.name}} · {{item.hands}}局</text></view>
+        <text class="{{item.net>=0?'positive':'negative'}}">{{item.net>0?'+':''}}{{item.net}}</text>
+      </view>
+    </block>
+  </view>
+  <view class="card">
+    <view class="between"><view class="heading">对局历史记录</view><button class="plain" data-key="all" bindtap="filter">{{all?'仅看所选月':'全部月份'}}</button></view>
+    <input value="{{query}}" placeholder="搜索牌友，多人用空格分隔" bindinput="search"/>
+    <view class="filters">
+      <button data-key="players" data-value="0" bindtap="filter" class="{{players===0?'selected':''}}">全部</button>
+      <button data-key="players" data-value="3" bindtap="filter" class="{{players===3?'selected':''}}">三麻</button>
+      <button data-key="players" data-value="4" bindtap="filter" class="{{players===4?'selected':''}}">四麻</button>
+      <button data-key="status" data-value="active" bindtap="filter" class="{{status==='active'?'selected':''}}">未结束</button>
+      <button data-key="status" data-value="finished" bindtap="filter" class="{{status==='finished'?'selected':''}}">已结束</button>
+    </view>
+    <view class="between">
+      <text class="small">{{all?'全部月份':month}} · {{count}} 场（按最后记录）</text>
+      <button wx:if="{{query||players||status}}" data-key="clear" bindtap="filter" class="plain">清除筛选</button>
+    </view>
+    <view wx:if="{{group}}" class="group-result">{{group}}</view>
+    <block wx:for="{{games}}" wx:key="id">
+      <view wx:if="{{item.heading}}" class="date-label">{{item.heading}}</view>
+      <button class="game" data-id="{{item.id}}" bindtap="openHistory">
+        <text class="place {{item.rank===1?'first':''}}">{{item.rank?item.rank+'位':item.finished?'结束':'查看'}}</text>
+        <view class="game-copy">
+          <view class="small">{{item.time}}　{{item.players===3?'三麻':'四麻'}} · {{item.hands}}局 · {{item.state}}</view>
+          <view class="names">{{item.namesText}}</view>
+        </view>
+        <text class="{{item.net>=0?'positive':'negative'}}">{{item.netText}} ›</text>
+      </button>
+    </block>
+    <button wx:if="{{count>limit}}" bindtap="more">加载更多</button>
+    <view wx:if="{{!count}}" class="empty">没有符合条件的牌桌。可以切换月份或清除筛选。</view>
+  </view>
+</view>

@@ -2,21 +2,26 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <meta name="app-base" content="__BASE__" />
-    <meta name="theme-color" content="#141516" />
-    <title>日麻记分 · 线下牌桌</title>
+    <meta name="theme-color" content="#f7f4ed" />
+    <title>雀叙牌谱 · 日麻记分</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <header>
-      <a class="brand" href="./"
-        ><span class="brand-seal" aria-hidden="true">记</span>日麻<span
-          >记分</span
-        ></a>
+      <a class="brand" href="./"><span aria-hidden="true">雀</span>雀叙牌谱</a>
+      <button id="account" aria-label="我的">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" /></svg
+        ><span>我的</span>
+      </button>
     </header>
     <main>
-      <section class="hero" hidden></section>
       <div id="notice" role="status" aria-live="polite"></div>
       <section id="quick" hidden></section>
       <section id="room"></section>
@@ -24,21 +29,39 @@
       <section id="me" hidden></section>
     </main>
     <nav class="bottom-nav" aria-label="功能">
-      <button id="room-tab" class="active" aria-current="page">
-        <span aria-hidden="true">桌</span><span>线下牌桌</span>
-      </button>
-
-      <button id="quick-tab">
-        <span aria-hidden="true">番</span><span>符番速查</span>
-      </button>
-      <button id="fu-tab">
-        <span aria-hidden="true">符</span><span>算符</span>
+      <button
+        id="room-tab"
+        class="active"
+        aria-current="page"
+        aria-label="线下牌桌"
+      >
+        <svg viewBox="0 0 24 24">
+          <rect x="4" y="2" width="16" height="20" rx="4" />
+          <circle cx="9" cy="7" r="1" />
+          <circle cx="15" cy="17" r="1" />
+          <circle cx="12" cy="12" r="1" /></svg
+        >记分
       </button>
       <button id="me-tab">
-        <span aria-hidden="true">我</span><span>我的</span>
+        <svg viewBox="0 0 24 24">
+          <path d="M4 5v15h17M7 14l5-6 4 3 5-7M17 4h4v4" /></svg
+        >战绩
+      </button>
+      <button id="quick-tab">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <path d="M3 9h18M3 15h18M9 9v12M15 9v12" /></svg
+        >符番速查
+      </button>
+      <button id="fu-tab">
+        <svg viewBox="0 0 24 24">
+          <rect x="4" y="2" width="16" height="20" rx="3" />
+          <path
+            d="M8 7h8M8 12h.1M12 12h.1M16 12h.1M8 17h.1M12 17h.1M16 17h.1"
+          /></svg
+        >算符
       </button>
     </nav>
-    <footer>日麻记分 · 一局一记</footer>
     <dialog id="modal"><div id="modal-content"></div></dialog>
     <script type="module" src="./app.js"></script>
   </body>

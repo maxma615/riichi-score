@@ -1,3 +1,4 @@
+const { drawWarning } = require("../../utils/score-history");
 const { api, nonce, error } = require("../../utils/api");
 const { roundStatus, settlementView } = require("../../utils/settlement-view");
 const { FU, points } = require("../../utils/scoring");
@@ -53,7 +54,12 @@ Page({
     }
   },
   choose(e) {
-    if(e.currentTarget.dataset.key==="method"&&e.currentTarget.dataset.value==="tsumo"&&this.data.winners.length>1)return;
+    if (
+      e.currentTarget.dataset.key === "method" &&
+      e.currentTarget.dataset.value === "tsumo" &&
+      this.data.winners.length > 1
+    )
+      return;
     this.setData({
       [e.currentTarget.dataset.key]: e.currentTarget.dataset.value,
     });
@@ -64,23 +70,29 @@ Page({
     const seat = Number(e.currentTarget.dataset.seat),
       d = this.data;
     let winners;
-    if (d.winners.includes(seat)) winners=d.winners.filter(s=>s!==seat);
-    else if(d.winners.length<2) winners=[...d.winners,seat];
+    if (d.winners.includes(seat)) winners = d.winners.filter((s) => s !== seat);
+    else if (d.winners.length < 2) winners = [...d.winners, seat];
     else return;
-    this.setData({winners,loser:winners.includes(d.loser)?-1:d.loser,
-      method:winners.length>1&&d.method==="tsumo"?"ron":d.method});
+    this.setData({
+      winners,
+      loser: winners.includes(d.loser) ? -1 : d.loser,
+      method: winners.length > 1 && d.method === "tsumo" ? "ron" : d.method,
+    });
     this.nonce = null;
     this.refresh();
   },
   selectLoser(e) {
-    const loser=Number(e.currentTarget.dataset.seat);
-    if(this.data.winners.includes(loser))return;
-    this.setData({loser});this.nonce=null;this.refresh();
+    const loser = Number(e.currentTarget.dataset.seat);
+    if (this.data.winners.includes(loser)) return;
+    this.setData({ loser });
+    this.nonce = null;
+    this.refresh();
   },
   chooseYakuman(e) {
-    const {seat,value}=e.currentTarget.dataset;
-    this.setData({["winForms["+seat+"].yakuman"]:Number(value)});
-    this.nonce=null;this.refresh();
+    const { seat, value } = e.currentTarget.dataset;
+    this.setData({ ["winForms[" + seat + "].yakuman"]: Number(value) });
+    this.nonce = null;
+    this.refresh();
   },
   stepHan(e) {
     const { seat, step } = e.currentTarget.dataset;
@@ -99,22 +111,36 @@ Page({
     this.nonce = null;
     this.refresh();
   },
-  toggleRiichi(e){
-    const seat=Number(e.currentTarget.dataset.seat);
-    const riichi=this.data.riichi.includes(seat)?this.data.riichi.filter(s=>s!==seat):[...this.data.riichi,seat];
-    this.setData({riichi,riichiFlags:this.data.names.map((_,i)=>riichi.includes(i))});this.nonce=null;this.refresh();
+  toggleRiichi(e) {
+    const seat = Number(e.currentTarget.dataset.seat);
+    const riichi = this.data.riichi.includes(seat)
+      ? this.data.riichi.filter((s) => s !== seat)
+      : [...this.data.riichi, seat];
+    this.setData({
+      riichi,
+      riichiFlags: this.data.names.map((_, i) => riichi.includes(i)),
+    });
+    this.nonce = null;
+    this.refresh();
   },
-  toggleTenpai(e){
-    const seat=Number(e.currentTarget.dataset.seat);
-    const tenpai=this.data.tenpai.includes(seat)?this.data.tenpai.filter(s=>s!==seat):[...this.data.tenpai,seat];
-    this.setData({tenpai,tenpaiFlags:this.data.names.map((_,i)=>tenpai.includes(i))});this.nonce=null;this.refresh();
+  toggleTenpai(e) {
+    const seat = Number(e.currentTarget.dataset.seat);
+    const tenpai = this.data.tenpai.includes(seat)
+      ? this.data.tenpai.filter((s) => s !== seat)
+      : [...this.data.tenpai, seat];
+    this.setData({
+      tenpai,
+      tenpaiFlags: this.data.names.map((_, i) => tenpai.includes(i)),
+    });
+    this.nonce = null;
+    this.refresh();
   },
   event() {
     const d = this.data;
-    if(d.kind==="win") {
-      if(!d.winners.length)throw Error("请选择和牌玩家");
-      if(!d.method)throw Error("请选择自摸或荣和");
-      if(d.method==="ron"&&d.loser<0)throw Error("请选择放铳玩家");
+    if (d.kind === "win") {
+      if (!d.winners.length) throw Error("请选择和牌玩家");
+      if (!d.method) throw Error("请选择自摸或荣和");
+      if (d.method === "ron" && d.loser < 0) throw Error("请选择放铳玩家");
     }
     return {
       kind: d.kind,
@@ -151,8 +177,10 @@ Page({
         this.data.names?.map((_, i) => this.data.winners.includes(i)) || [],
     });
     try {
-      const details = settlementView(this.data.room, this.event());
+      const event = this.event();
+      const details = settlementView(this.data.room, event);
       this.setData({
+        warning: drawWarning(event),
         preview: details.rows,
         details,
         error: "",

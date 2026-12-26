@@ -348,3 +348,29 @@ test('小程序听牌与刻杠全部点选，多选取消及跨年月按钮',()=
  assert.equal(f.data.form.melds[0].type,'closedKan');assert.equal(f.data.form.melds[0].terminal,true);assert.equal(f.data.result.fu,60);
  const m=page('me',{});m.load=()=>{};m.data.month='2026-01';m.month({currentTarget:{dataset:{step:-1}}});assert.equal(m.data.month,'2025-12');m.month({currentTarget:{dataset:{step:1}}});assert.equal(m.data.month,'2026-01');
 });
+
+test("战绩翻月时丢弃旧统计响应，筛选和加载更多不重复请求", async()=>{
+  let release;
+  const earlier=new Promise(r=>{release=r});
+  const games=Array.from({length:21},(_,i)=>({id:String(i),updatedAt:"2026-11-02T12:00:00Z",players:3,net:i,hands:1,names:["甲","乙","丙"]}));
+  const p=page("me",{avatar:x=>x,error:e=>{throw e},api:async url=>{
+    if(url==="/api/rooms")return games;
+    if(url==="/api/profile")return {name:"甲"};
+    if(url.endsWith("2026-10"))return earlier;
+    return {peers:[],net:3100};
+  }});
+  p.data.month="2026-10";
+  const old=p.load();
+  p.data.month="2026-11";
+  await p.load();
+  release({peers:[],net:-300});
+  await old;
+  assert.equal(p.data.stats.total,"+3,100");
+  assert.equal(p.data.games.length,16);
+  p.more();
+  assert.equal(p.data.games.length,21);
+  p.search({detail:{value:"不匹配"}});
+  assert.equal(p.data.count,0);
+  p.filter({currentTarget:{dataset:{key:"clear"}}});
+  assert.equal(p.data.count,21);
+});

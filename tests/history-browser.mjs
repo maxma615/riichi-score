@@ -1,0 +1,119 @@
+import { chromium, webkit, expect } from "@playwright/test";
+import { createApp } from "../src/server.js";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { strict as assert } from "node:assert";
+import { localStamp } from "../src/score-history.js";
+mkdirSync(".local/test-data", { recursive: true });
+const dir = mkdtempSync(".local/test-data/history-");
+const { server, store } = createApp({
+  dataDir: dir,
+  mode: "score",
+  basePath: "/riichi",
+});
+try {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const url = "http://127.0.0.1:" + server.address().port;
+  const a = store.session("合成甲"),
+    b = store.session("合成乙"),
+    c = store.session("合成丙");
+  let r = store.create(a, { players: 3 });
+  r = store.join(b, r.code);
+  r = store.join(c, r.code);
+  const ids = [];
+  let n = 0;
+  const send = (action, extras = {}) => {
+    r = store.command(a, r.id, {
+      version: r.version,
+      nonce: "synthetic-" + n++,
+      action,
+      ...extras,
+    });
+  };
+  const current = localStamp().slice(0, 7);
+  for (let i = 0; i < 24; i++) {
+    ids.push(r.id);
+    if (i) send("set-dealer", { seat: 0 });
+    for (let j = 0; j < 6; j++)
+      send("record", {
+        event: {
+          kind: "win",
+          winners: [{ seat: (r.dealer + 1) % 3, fu: 30, han: 3 }],
+          method: "ron",
+          loser: r.dealer,
+        },
+      });
+    const room = store.raw(r.id);
+    for (const h of room.history)
+      h.createdAt =
+        (i === 0 ? "2020-01" : current) +
+        "-" +
+        String(i + 1).padStart(2, "0") +
+        "T01:00:00.000Z";
+    store.save(room);
+    if (i !== 23) send("rematch");
+  }
+  for (const engine of [chromium, webkit]) {
+    const browser = await engine.launch();
+    try {
+      const ctx = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      });
+      await ctx.addCookies([{ name: "riichi_session", value: a.token, url }]);
+      const p = await ctx.newPage(),
+        errors = [];
+      p.on("pageerror", (e) => errors.push(e.message));
+      await p.goto(url + "/riichi/");
+      const list = p.locator("[data-open]");
+      await expect(list).toHaveCount(5);
+      assert.equal(new Set(await list.allTextContents()).size, 5);
+      await list.last().click();
+      await expect(p.locator(".finished-summary")).toBeVisible();
+      assert.equal(
+        await p.evaluate(() => localStorage.getItem("riichi-room")),
+        ids[19],
+      );
+      await p.click("#me-tab");
+      const entries = p.locator(".history-game");
+      await expect(entries).toHaveCount(16);
+      await p.click('[data-players="4"]');
+      await expect(entries).toHaveCount(0);
+      await p.click("#clear");
+      await p.click("#stats-month");
+      await p.click('[data-month="2020-01"]');
+      await expect(entries).toHaveCount(1);
+      await p.click("#scope");
+      await p.fill("#search", "甲 丙");
+      await expect(p.locator("#group-result")).toContainText("已结算 24 场");
+      await p.click(".more");
+      await expect(entries).toHaveCount(24);
+      await entries.last().scrollIntoViewIfNeeded();
+      const y = await p.evaluate(() => window.scrollY);
+      await entries.last().click();
+      await expect(p.locator("#room")).toContainText("2020-01-01");
+      await p.click('[data-hand="1"]');
+      await expect(p.locator("#hand-1 .hand-detail")).toContainText("3番30符");
+      await expect(p.locator("#hand-1 .hand-detail")).toContainText("放铳");
+      await p.click("#back-history");
+      await expect(p.locator("#search")).toHaveValue("甲 丙");
+      await expect(entries).toHaveCount(24);
+      await expect
+        .poll(async () =>
+          Math.abs((await p.evaluate(() => window.scrollY)) - y),
+        )
+        .toBeLessThan(4);
+      await p.click('[data-status="active"]');
+      await expect(entries).toHaveCount(0);
+      assert.deepEqual(errors, []);
+      console.log(
+        engine.name() + " 24 桌跨月筛选、旧桌回看、走势定位和返回位置通过",
+      );
+    } finally {
+      await browser.close();
+    }
+  }
+} finally {
+  await new Promise((r) => server.close(r));
+  rmSync(dir, { recursive: true, force: true });
+}

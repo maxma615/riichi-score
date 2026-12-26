@@ -4,6 +4,18 @@ for (const [name, exports] of [
     "scoring",
     ["ValidationError", "FU", "integer", "points", "defaults", "settle"],
   ],
+  [
+    "score-history",
+    [
+      "localStamp",
+      "signed",
+      "gameRows",
+      "groupResult",
+      "handRows",
+      "drawWarning",
+      "scorePath",
+    ],
+  ],
   ["fu", ["calculateFu"]],
   ["yaku", ["YAKU", "searchYaku", "mahjongTerm"]],
   ["lookup", ["lookup"]],

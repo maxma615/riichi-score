@@ -10,19 +10,23 @@
   ],
   "window": {
     "navigationBarTitleText": "雀叙牌谱",
-    "navigationBarBackgroundColor": "#171b1b",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#ede6d7",
+    "navigationBarBackgroundColor": "#f7f4ed",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f7f4ed",
     "pageOrientation": "portrait"
   },
   "tabBar": {
-    "color": "#817463",
-    "selectedColor": "#993e31",
-    "backgroundColor": "#f5eedf",
+    "color": "#606d67",
+    "selectedColor": "#234a42",
+    "backgroundColor": "#fffefa",
     "list": [
       {
         "pagePath": "pages/room/index",
         "text": "记分"
+      },
+      {
+        "pagePath": "pages/me/index",
+        "text": "战绩"
       },
       {
         "pagePath": "pages/quick/index",
@@ -31,10 +35,6 @@
       {
         "pagePath": "pages/fu/index",
         "text": "算符"
-      },
-      {
-        "pagePath": "pages/me/index",
-        "text": "我的"
       }
     ]
   },

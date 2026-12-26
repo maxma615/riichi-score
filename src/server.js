@@ -273,6 +273,7 @@ export function createApp({
           "public/art/ink-landscape.svg",
           "image/svg+xml",
         ],
+        "/score-history.js": ["src/score-history.js", "text/javascript"],
         "/scoring.js": ["src/scoring.js", "text/javascript"],
         "/settlement-view.js": ["src/settlement-view.js", "text/javascript"],
         "/lookup.js": ["src/lookup.js", "text/javascript"],
@@ -290,6 +291,7 @@ export function createApp({
         delete files["/account-name.js"];
         delete files["/style.css"];
         delete files["/art/ink-landscape.svg"];
+        delete files["/score-history.js"];
         delete files["/scoring.js"];
         delete files["/settlement-view.js"];
         delete files["/lookup.js"];
