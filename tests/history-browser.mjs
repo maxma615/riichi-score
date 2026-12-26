@@ -46,7 +46,7 @@ try {
     const room = store.raw(r.id);
     // These synthetic tables represent completed games under the earlier fixed length.
     delete room.rules.match;
-    room.finished=true;
+    room.finished = true;
     // Old clients could accept this conflicting draw. Retain its original outcome.
     if (i === 0) {
       const h = room.history.at(-1);
@@ -93,6 +93,42 @@ try {
       await p.click("#me-tab");
       const entries = p.locator(".history-game");
       await expect(entries).toHaveCount(16);
+      await expect(p.locator("#me [data-set-theme]")).toHaveCount(0);
+      await expect(p.locator(".plot-area")).toHaveAttribute(
+        "aria-valuemax",
+        "23",
+      );
+      await p.click('[data-view="hand"]');
+      await expect(p.locator(".plot-area")).toHaveAttribute(
+        "aria-valuemax",
+        "138",
+      );
+      const visibleHands = () =>
+        p.evaluate(
+          () =>
+            [...document.querySelectorAll(".play-line")].filter(
+              (button) =>
+                button.getBoundingClientRect().bottom <=
+                document.querySelector("nav").getBoundingClientRect().top,
+            ).length,
+        );
+      assert.ok((await visibleHands()) >= 3);
+      await p.click("#collapse-trend");
+      await expect(p.locator("#review-plot")).toBeHidden();
+      assert.ok((await visibleHands()) >= 6);
+      await p.click("#collapse-trend");
+      await p.locator(".plot-area").press("Home");
+      await expect(p.locator(".plot-area")).toHaveAttribute(
+        "aria-valuenow",
+        "1",
+      );
+      await p.click('[data-focus="loss"]');
+      await expect(p.locator(".play-line").first()).toContainText("放铳");
+      await p.locator(".play-line").first().click();
+      await expect(p.locator("details.hand[open]")).toContainText("放铳");
+      await p.click("#back-history");
+      await p.click('[data-view="table"]');
+      await p.click("#refine");
       await p.click('[data-players="4"]');
       await expect(entries).toHaveCount(0);
       await p.click("#widen");
@@ -108,13 +144,14 @@ try {
       await expect(p.locator(".more")).toContainText("还剩 8 场");
       await p.click(".more");
       await expect(entries).toHaveCount(24);
-      await expect(p.locator("#settings")).toHaveCount(0);
+      await p.click("#account");
       for (const theme of ["gemini", "claude", "linear", "supabase"]) {
         await p.click(`[data-set-theme="${theme}"]`);
         await expect(p.locator("html")).toHaveAttribute("data-theme", theme);
       }
       await p.click('[data-set-theme="gemini"]');
       await expect(p.locator("html")).toHaveAttribute("data-theme", "gemini");
+      await p.click("#close-modal");
       await expect(p.locator("#search")).toHaveValue("甲 丙");
       await expect(entries).toHaveCount(24);
       await entries.last().scrollIntoViewIfNeeded();

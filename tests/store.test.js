@@ -173,3 +173,35 @@ test("所有成员可记分，起庄需选择，重复与冲突提交仍受保�
   assert.equal(store.get(r.id,c).history.length,1);
  } finally {store.db.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+test("战绩摘要按成员隔离，普通列表不载入逐局数据，撤回后同步", (t) => {
+  const store = new Store(":memory:");
+  t.after(() => store.close());
+  const a = store.session("甲"),
+    b = store.session("乙"),
+    c = store.session("丙"),
+    d = store.session("丁");
+  let r = store.create(a, { players: 3 });
+  r = store.join(b, r.code);
+  r = store.join(c, r.code);
+  const send = (action, event) =>
+    (r = store.command(a, r.id, {
+      action,
+      event,
+      version: r.version,
+      nonce: crypto.randomUUID(),
+    }));
+  send("record", {
+    kind: "win",
+    method: "ron",
+    loser: 0,
+    winners: [{ seat: 1, han: 3, fu: 30 }],
+  });
+  assert.equal(store.list(a)[0].events, undefined);
+  assert.equal(store.list(a, true)[0].events[0].role, "loss");
+  assert.equal(store.list(b, true)[0].events[0].role, "ron");
+  assert.equal(store.list(c, true)[0].events[0].role, "other");
+  assert.deepEqual(store.list(d, true), []);
+  send("undo");
+  assert.deepEqual(store.list(b, true)[0].events, []);
+});

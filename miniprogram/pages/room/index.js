@@ -62,6 +62,12 @@ themedPage(Page, wx, {
       if (id) {
         try {
           await this.openRoom(id, wx.getStorageSync("roomMode") !== "history");
+          const target=wx.getStorageSync("reviewHand");
+          if(target?.id===id && this.data.inHistory) {
+            wx.removeStorageSync("reviewHand");
+            if (this.data.history.some(h=>h.index===target.index))
+              this.jumpHand({currentTarget:{dataset:target}});
+          }
           return;
         } catch (e) {
           if (e.status !== 404 && e.status !== 403) throw e;

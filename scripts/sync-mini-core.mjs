@@ -24,6 +24,8 @@ for (const [name, exports] of [
       "handRows",
       "drawWarning",
       "scorePath",
+      "reviewEvents",
+      "reviewModel",
     ],
   ],
   ["seat-order", ["seatDraft", "editSeat", "seatDrag"]],

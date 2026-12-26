@@ -109,7 +109,7 @@
 <block wx:for="{{history}}" wx:key="index">
   <button class="game" id="hand-{{item.index}}" data-index="{{item.index}}" bindtap="toggleHand">
     <view class="game-copy">{{item.label}} · {{item.honba}}本场</view>
-    <text>{{item.description}}{{item.warning?' !':''}}</text>
+    <view class="game-copy">{{item.outcome}}{{item.warning?' !':''}}<view class="small">{{item.note}}</view></view>
     <text class="{{item.mine.positive?'positive':'negative'}}">{{item.mine.text}} {{expandedHand===item.index?'︿':'﹀'}}</text>
   </button>
   <view wx:if="{{expandedHand===item.index}}" class="hand-detail">

@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
-import { drawWarning } from "./score-history.js";
+import { drawWarning, reviewEvents } from "./score-history.js";
 import { monthlyStats } from "./stats.js";
 import { defaults, settle, integer, finishMatch } from "./scoring.js";
 export class HttpError extends Error {
@@ -177,7 +177,7 @@ export class Store {
     }
     return this.public(room, u);
   }
-  list(u) {
+  list(u, review = false) {
     return this.db
       .prepare("SELECT state FROM rooms ORDER BY rowid DESC")
       .all()
@@ -187,6 +187,7 @@ export class Store {
         id: s.id,
         players: s.rules.players,
         hand: s.hand,
+        ...(review && {events:reviewEvents(s,s.members.findIndex(m=>m?.id===u.id))}),
         endReason:s.history.at(-1)?.end?.reason,
         finished: s.finished,
         scores: [...s.scores],

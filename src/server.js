@@ -79,7 +79,7 @@ export function createApp({
       }
       if (req.method === "GET" && url.pathname === "/api/rooms") {
         if (!user) throw new HttpError(401, "请先填写昵称");
-        return json(store.list(user));
+        return json(store.list(user, url.searchParams.get("review")==="1"));
       }
       if (req.method === "GET" && url.pathname === "/api/profile") {
         if (!user) throw new HttpError(401, "请登录");

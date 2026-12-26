@@ -1,46 +1,41 @@
 <view class="page {{theme}}">
-  <view class="between">
+  <view class="between report-header">
     <view class="title">我的战绩</view>
-    <button class="plain" bindtap="profile">编辑资料</button>
+    <button wx:if="{{!all}}" class="plain" bindtap="month" data-step="-1" aria-label="上个月">‹</button>
+    <button class="plain" bindtap="picker">{{all?'全部月份':month}} ⌄</button>
+    <button wx:if="{{!all}}" class="plain" bindtap="month" data-step="1" aria-label="下个月" disabled="{{month>=today}}">›</button>
+    <button class="plain" bindtap="profile">我的设置</button>
   </view>
-  <view class="card theme-panel">
-    <view class="between theme-head">
-      <view class="heading">界面主题</view>
-      <text class="small">点选即刻切换</text>
-    </view>
-    <scroll-view scroll-x="true" class="theme-scroll">
-      <view class="theme-strip">
-        <button wx:for="{{themes}}" wx:key="id" class="theme-option {{theme===item.id?'selected':''}}" data-theme="{{item.id}}" bindtap="chooseTheme" aria-pressed="{{theme===item.id}}">
-          <view class="theme-swatch swatch-{{item.id}}">
-            <image wx:if="{{item.id==='ink'}}" src="/art/sparrow.jpg" mode="aspectFill" aria-hidden="true"/>
-            <image wx:elif="{{item.id==='gemini'}}" src="/art/gemini-tiles.png" mode="aspectFit" aria-hidden="true"/>
-            <text class="swatch-label">日麻记分</text>
-            <text wx:if="{{item.id==='claude'||item.id==='linear'||item.id==='supabase'}}" class="swatch-tile">東</text>
-          </view>
-          <view class="between theme-name"><text>{{item.name}}</text><text wx:if="{{theme===item.id}}" class="theme-check">✓</text></view>
-          <view class="small theme-note">{{item.note}}</view>
-        </button>
-      </view>
-    </scroll-view>
+  <view wx:if="{{picking}}" class="row">
+    <button wx:for="{{months}}" wx:key="*this" data-month="{{item}}" bindtap="pickMonth">{{item}}</button>
   </view>
-  <view class="overview card ink-panel"><image class="mist" src="/art/mist.jpg" mode="scaleToFill" aria-hidden="true"/>
+  <view class="card report" wx:if="{{report}}">
     <view class="between">
-      <button bindtap="month" data-step="-1" aria-label="上个月">‹</button>
-      <button bindtap="picker">{{month}} ⌄</button>
-      <button bindtap="month" data-step="1" aria-label="下个月" disabled="{{month>=today}}">›</button>
+      <button class="plain amount" bindtap="toggleChart"><view class="small">{{compact?'展开走势':'累计净点数 ˄'}}</view><view>{{point?point.total:report.total}}</view></button>
+      <button data-key="view" data-value="table" bindtap="filter" class="{{!byHand?'selected':''}}">逐场</button>
+      <button data-key="view" data-value="hand" bindtap="filter" class="{{byHand?'selected':''}}">逐局</button>
     </view>
-    <view wx:if="{{picking}}" class="row">
-      <button wx:for="{{months}}" wx:key="*this" data-month="{{item}}" bindtap="pickMonth">{{item}}</button>
-    </view>
-    <view class="between metrics" wx:if="{{stats}}">
-      <view>{{month===today?'本月':'该月'}}净点数<view class="net">{{stats.total}}</view></view>
-      <view>局数<view>{{stats.hands}}</view></view>
-      <view>和牌率<view>{{stats.winRate}}%</view></view>
-      <view>放铳率<view>{{stats.dealinRate}}%</view></view>
-    </view>
+    <block wx:if="{{!compact}}">
+      <block wx:if="{{point}}">
+        <view id="plot" bindtouchstart="axis" catchtouchmove="axis">
+          <text class="high">{{report.peak}}</text><text class="low">{{report.low}}</text>
+          <view class="zero" style="top:{{report.zero}}%"></view>
+          <view class="segment" wx:for="{{segments}}" wx:key="x" style="left:{{item.x}}rpx;top:{{item.y}}rpx;width:{{item.width}}rpx;transform:rotate({{item.angle}}deg)"></view>
+          <view class="cursor" style="left:{{point.x}}%;top:{{point.y}}%"></view>
+        </view>
+        <button class="between point" data-id="{{point.id}}" data-index="{{point.index}}" bindtap="openHistory"><text>{{point.shortDate}} · {{point.label}} · {{point.title}}</text><text class="{{point.delta>=0?'positive':'negative'}}">{{point.change}} ›</text></button>
+      </block>
+      <view class="metrics between"><view wx:for="{{report.stats}}" wx:key="index">{{item[0]}}<view>{{item[1]}}</view></view></view>
+    </block>
+    <button class="between plain more-stats" bindtap="expand"><text>打法与顺位分析</text><text>{{report.tables}} 场 · {{report.count}} 局 {{expanded?'︿':'﹀'}}</text></button>
+    <block wx:if="{{expanded}}">
+      <view class="stat-pairs"><view wx:for="{{report.details}}" wx:key="index">{{item[0]}}　{{item[1]}}</view></view>
+      <view class="between small" wx:if="{{report.ranked}}"><text wx:for="{{report.ranks}}" wx:key="index">{{index+1}}位 {{item}}场</text></view>
+      <view class="small">按最后记录归月，含整桌收支。诈胡与终局供托不计局数。</view>
+    </block>
   </view>
-  <view class="card peers" wx:if="{{stats}}">
-    <button class="plain" bindtap="expand">{{expanded?'收起':'展开'}}月度明细与同桌收支</button>
+  <view class="card peers" wx:if="{{stats && expanded && !all && !query && !status && !players}}">
+    <view class="heading">{{month}} 同桌收支 · 按实际记分时间</view><view class="small">月净点 {{stats.total}}</view>
     <block wx:if="{{expanded}}">
       <view class="monthly-summary">{{stats.summary}}</view>
       <view class="line">和牌 {{stats.wins}} 次 · 自摸 {{stats.tsumo}} / 荣和 {{stats.ron}}</view>
@@ -54,10 +49,10 @@
       </view>
     </block>
   </view>
-  <view class="card">
-    <view class="between"><view class="heading">对局历史记录</view><button class="plain" data-key="all" bindtap="filter">{{all?'仅看所选月':'全部月份'}}</button></view>
+  <view class="card ledger-list">
+    <view class="between"><view class="heading">对局历史记录</view><button class="plain" data-key="all" bindtap="filter">{{all?'仅看所选月':'全部月份'}}</button><button class="plain" bindtap="refine">{{refine?'收起':(query||players||status?'已筛选':'筛选')}}</button></view>
     <button wx:if="{{reviewTables}}" data-key="review" class="{{status==='review'?'selected':'negative'}}" bindtap="filter">立直与听牌不一致 · 查看全部 {{reviewTables}} 桌待核对记录</button>
-    <input value="{{query}}" placeholder="搜牌友，多人用空格分隔" bindinput="search"/>
+    <block wx:if="{{refine}}"><input value="{{query}}" placeholder="搜牌友，多人用空格分隔" bindinput="search"/>
     <view class="filters">
       <button data-key="players" data-value="0" bindtap="filter" class="{{players===0?'selected':''}}">全部</button>
       <button data-key="players" data-value="3" bindtap="filter" class="{{players===3?'selected':''}}">三麻</button>
@@ -70,21 +65,31 @@
       <button wx:if="{{query||players||status}}" data-key="clear" bindtap="filter" class="plain">清除筛选</button>
     </view>
     <view wx:if="{{group}}" class="group-result">{{group}}</view>
-    <block wx:for="{{games}}" wx:key="id">
-      <view wx:if="{{item.heading}}" class="date-label">{{item.heading}}</view>
+    </block>
+    <block wx:if="{{byHand}}">
+      <view class="filters">
+        <button wx:for="{{focusOptions}}" wx:key="key" data-key="focus" data-value="{{item.key}}" bindtap="filter" class="{{focus===item.key?'selected':''}}">{{item.text}}</button>
+      </view>
+      <button wx:for="{{plays}}" wx:key="key" class="game" data-id="{{item.id}}" data-index="{{item.index}}" bindtap="openHistory">
+        <view class="play-label">{{item.label}}<view class="small">{{item.shortDate}}</view></view>
+        <view class="game-copy">{{item.title}}<view class="small">{{item.note}}</view></view>
+        <view class="play-net {{item.delta>=0?'positive':'negative'}}">{{item.change}}<view class="small">累计 {{item.total}}</view></view>
+      </button>
+    </block>
+    <block wx:if="{{!byHand}}"><block wx:for="{{games}}" wx:key="id">
       <button class="game" data-id="{{item.id}}" bindtap="openHistory">
         <text class="place {{item.rank===1?'first':''}}">{{item.rank?item.rank+'位':item.finished?'结束':'查看'}}</text>
         <view class="game-copy">
-          <view class="small">{{item.time}}　{{item.players===3?'三麻':'四麻'}} · {{item.hands}}局{{item.penalties?' · 罚付'+item.penalties+'次':''}} · {{item.state}}</view>
+          <view class="small">{{item.shortDate}} {{item.players===3?'三麻':'四麻'}} · {{item.hands}}局{{item.penalties?' · 罚付'+item.penalties+'次':''}} · {{item.state}}</view>
           <view wx:if="{{item.reviewCount}}" class="negative">待核对 {{item.reviewCount}} 局</view>
           <view class="names">{{item.namesText}}</view>
         </view>
         <text class="{{item.net>=0?'positive':'negative'}}">{{item.netText}} ›</text>
       </button>
     </block>
-    <button wx:if="{{count>limit}}" bindtap="more">再看 {{count-limit>16?16:count-limit}} 场 · 还剩 {{count-limit}} 场</button>
-    <view wx:if="{{!count && loaded}}" class="empty">
-      <block wx:if="{{hasGames}}">没有符合条件的牌桌。<button wx:if="{{!all}}" class="plain" data-key="all" bindtap="filter">跨月查找</button></block>
+    </block><button wx:if="{{visibleCount>limit}}" bindtap="more">再看 {{visibleCount-limit>16?16:visibleCount-limit}} 条 · 还剩 {{visibleCount-limit}} 条</button>
+    <view wx:if="{{!visibleCount && loaded}}" class="empty">
+      <block wx:if="{{hasGames}}">没有符合条件的记录。<button wx:if="{{!all}}" class="plain" data-key="all" bindtap="filter">跨月查找</button></block>
       <block wx:else>还没有牌桌。<button class="plain" bindtap="firstGame">去开桌</button></block>
     </view>
   </view>

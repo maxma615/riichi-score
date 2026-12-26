@@ -298,7 +298,7 @@ test("荣和点选、切换放铳者与单人自摸保留独立符番", async ()
 
 test("小程序我的历史列表能进入已结束牌桌", async()=>{
  const storage=new Map();let switched='';
- const p=page('me',{avatar:x=>x,error:e=>{throw e},api:async url=>url==='/api/profile'?{name:'历史用户',avatar:''}:url==='/api/rooms'?[{id:'history-room',players:3,finished:true,names:['甲','乙','丙'],net:1200,hands:4}]:{peers:[]}},
+ const p=page('me',{avatar:x=>x,error:e=>{throw e},api:async url=>url==='/api/profile'?{name:'历史用户',avatar:''}:url==='/api/rooms?review=1'?[{id:'history-room',players:3,finished:true,names:['甲','乙','丙'],net:1200,hands:4}]:{peers:[]}},
  {setStorageSync:(k,v)=>storage.set(k,v),switchTab:o=>{switched=o.url}});
  p.onLoad();await p.load();assert.equal(p.data.games[0].namesText,'甲 / 乙 / 丙');
  p.openHistory({currentTarget:{dataset:{id:'history-room'}}});
@@ -354,7 +354,7 @@ test("战绩翻月时丢弃旧统计响应，筛选和加载更多不重复请�
   const earlier=new Promise(r=>{release=r});
   const games=Array.from({length:21},(_,i)=>({id:String(i),updatedAt:"2026-11-02T12:00:00Z",players:3,net:i,hands:1,names:["甲","乙","丙"]}));
   const p=page("me",{avatar:x=>x,error:e=>{throw e},api:async url=>{
-    if(url==="/api/rooms")return games;
+    if(url==="/api/rooms?review=1")return games;
     if(url==="/api/profile")return {name:"甲"};
     if(url.endsWith("2026-10"))return earlier;
     return {peers:[],net:3100};
@@ -392,7 +392,7 @@ test("原生记分切换诈胡清除其他结算影响，预览与提交一致",
   await p.save();
   assert.deepEqual({...sent.event},{kind:"chombo",offender:0});
 });
-test("小程序我的页面直接切换五套主题、同步导航栏配色与其他页面，保留筛选状态", () => {
+test("小程序设置页切换五套主题、同步导航栏配色与其他页面，保留筛选状态", () => {
   const storage = new Map();
   let navBar = null;
   const wx = {
@@ -401,11 +401,12 @@ test("小程序我的页面直接切换五套主题、同步导航栏配色与�
     setNavigationBarColor: (opts) => (navBar = opts),
   };
   const me = page("me", {}, wx);
+  const settings = page("profile", {}, wx);
   const cached = page("fu", {}, wx);
   const choose = (theme) =>
-    me.chooseTheme({ currentTarget: { dataset: { theme } } });
+    settings.chooseTheme({ currentTarget: { dataset: { theme } } });
   assert.equal(cached.data.theme, "ink");
-  assert.equal(me.data.themes.length, 5);
+  assert.equal(settings.data.themes.length, 5);
   me.search({ detail: { value: "保留筛选" } });
   for (const [id, frontColor] of [
     ["gemini", "#000000"],
@@ -414,7 +415,7 @@ test("小程序我的页面直接切换五套主题、同步导航栏配色与�
     ["supabase", "#ffffff"],
   ]) {
     choose(id);
-    assert.equal(me.data.theme, id);
+    assert.equal(settings.data.theme, id);
     assert.equal(me.data.query, "保留筛选");
     assert.equal(navBar.frontColor, frontColor);
     cached.onShow();
@@ -422,7 +423,7 @@ test("小程序我的页面直接切换五套主题、同步导航栏配色与�
     assert.equal(page("quick", {}, wx).data.theme, id);
   }
   choose("other");
-  assert.equal(me.data.theme, "supabase");
+  assert.equal(settings.data.theme, "supabase");
   choose("ink");
   cached.onShow();
   assert.equal(cached.data.theme, "ink");
@@ -586,4 +587,25 @@ test("小程序离开原桌后不展示迟到的入桌码", () => {
   pending.success({ statusCode: 200 });
   assert.equal(p.data.qrLoading, false);
   assert.equal(p.data.qr, "");
+});
+
+test("小程序逐局走势定位本人放铳，筛选和收起均保留净点", async()=>{
+  const storage = new Map();
+  const p=page("me", {api:async url=>url.startsWith("/api/rooms")?[{
+    id:"g",players:3,hands:2,net:1000,mySeat:1,names:["甲","乙","丙"],
+    updatedAt:"2026-12-02T01:00:00Z",events:[
+      {hand:0,role:"ron",delta:3000,from:0,winners:[1],at:"2026-12-02T00:55:00Z"},
+      {hand:1,role:"loss",delta:-2000,from:1,winners:[2],at:"2026-12-02T01:00:00Z"}]
+  }]:{peers:[]},error:e=>{throw e}}, {setStorageSync:(k,v)=>storage.set(k,v),switchTab:()=>{}});
+  p.data.month="2026-12";
+  await p.load();
+  const filter=(key,value)=>p.filter({currentTarget:{dataset:{key,value}}});
+  filter("view","hand");filter("focus","loss");
+  assert.equal(p.data.plays.length,1);
+  assert.equal(p.data.plays[0].title,"放铳");
+  assert.equal(p.data.point.total,"+1,000");
+  p.toggleChart();
+  assert.equal(p.data.report.total,"+1,000");
+  p.openHistory({currentTarget:{dataset:p.data.plays[0]}});
+  assert.equal(storage.get("reviewHand").index,1);
 });

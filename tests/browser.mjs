@@ -539,9 +539,9 @@ for (const engine of [chromium, webkit])
           path: path.join(out, `${tag}-table.png`),
           fullPage: true,
         });
-        await page.getByRole("button", { name: "我的", exact: true }).click();
+        await page.getByRole("button", { name: "战绩", exact: true }).click();
         await expect(page.locator("#me")).toContainText("净点数");
-        await expect(page.locator("#me .seat").first()).toContainText("1,500");
+        await expect(page.locator("#trend-total")).toContainText("1,500");
         await expect(page.locator("#me")).toContainText("同桌收支");
         await expect(page.locator("#me")).toContainText("带福之人");
         await expect(page.locator("#me")).toContainText("带负之人");
@@ -562,7 +562,7 @@ for (const engine of [chromium, webkit])
         await expect(
           page.getByRole("heading", { name: /牌局已结束/ }),
         ).toBeVisible();
-        await page.getByRole("button",{name:"我的",exact:true}).click();
+        await page.getByRole("button",{name:"战绩",exact:true}).click();
         await expect(page.getByRole("heading",{name:"对局历史记录",exact:true})).toBeVisible();
         await expect(page.locator(".history-game").first()).toContainText("已结束");
         await expect(page.locator(".history-game").first()).toContainText("测试南家");
@@ -588,7 +588,7 @@ for (const engine of [chromium, webkit])
         assert.equal(await other.evaluate(()=>localStorage.getItem("riichi-room")),null);
         await other.locator(`[data-open="${nextId}"]`).click();
         await expect(other.locator("#record")).toBeDisabled();
-        await other.getByRole("button",{name:"我的",exact:true}).click();
+        await other.getByRole("button",{name:"战绩",exact:true}).click();
         await other.locator(`[data-history-room="${previousId}"]`).click();
         await expect(other.locator(".finished-summary")).toBeVisible();
         await expect.poll(()=>other.evaluate(()=>localStorage.getItem("riichi-room-mode"))).toBe("history");
@@ -638,7 +638,7 @@ for (const engine of [chromium, webkit])
         await expect(page.locator("#rematch")).toBeVisible();
         await page.locator("#undo").click();await page.locator("#confirm-action").click();
         await expect(page.locator("#record")).toBeVisible();
-        await page.getByRole("button",{name:"我的",exact:true}).click();
+        await page.getByRole("button",{name:"战绩",exact:true}).click();
         await expect(page.locator("[data-delete-history]")).toHaveCount(0);
         await expect(page.locator(".history-game")).toHaveCount(2);
         await page.locator(".history-game").first().click();
@@ -646,12 +646,12 @@ for (const engine of [chromium, webkit])
         await expect(page.locator("#modal")).toContainText("相关统计");
         await page.locator("#confirm-delete").click();
         await expect(page.locator("#modal")).not.toBeVisible();
-        await page.getByRole("button",{name:"我的",exact:true}).click();
+        await page.getByRole("button",{name:"战绩",exact:true}).click();
         await expect(page.locator(".history-game")).toHaveCount(1);
         await page.locator(".history-game").first().click();
         await page.locator("#delete-room").click();await page.locator("#confirm-delete").click();
         await expect(page.locator("#modal")).not.toBeVisible();
-        await page.getByRole("button",{name:"我的",exact:true}).click();
+        await page.getByRole("button",{name:"战绩",exact:true}).click();
         await expect(page.locator(".history-game")).toHaveCount(0);
         assert.deepEqual(errors, []);
         results.push({

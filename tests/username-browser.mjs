@@ -19,7 +19,7 @@ try{
  await expect(q.locator('#account .nickname')).toHaveText('中文牌友');
  const second=await q.evaluate(async()=>fetch('/riichi/api/profile').then(r=>r.json()));
  if(first.id!==second.id)throw Error('Different accounts');
- await p.click('#edit-profile');
+ await p.click('#account');await p.click('#edit-profile');
  await p.locator('#account-name-form input').fill('新的中文名字');await p.locator('#account-name-form button').click();
  await expect(p.locator('#account .nickname')).toHaveText('新的中文名字');
  await q.reload();await q.click('#account');await q.click('#edit-profile');await expect(q.locator('#account-name-form input')).toHaveValue('新的中文名字');

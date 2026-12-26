@@ -10,19 +10,21 @@
 
 ## 雀叙牌谱 · 记分与战绩
 
-在「我的」页顶部直接点选「界面主题」，可在「松间水墨」「Gemini」「Claude」「Linear」「Supabase」五套主题间即时切换，不再经过二级设置面板。网页右上角和小程序底部都有「我的」，浏览器与微信分别在本机保存主题偏好，修改昵称或微信资料同样直接从「我的」页进入。
+网页右上角点「我的」打开设置，可改昵称或切换松间水墨、Gemini、Claude、Linear、Supabase 五套主题。微信小程序从「战绩」右上角进入「我的设置」。偏好保存在当前设备。
 
-<img src="docs/screenshots/score-settings.png" alt="两套主题预览" width="260" /> <img src="docs/screenshots/score-gemini.png" alt="Gemini 开桌" width="260" /> <img src="docs/screenshots/score-management.png" alt="逐局记录和牌局管理" width="260" />
+<img src="docs/screenshots/score-settings.png" alt="我的设置与五套主题" width="260" /> <img src="docs/screenshots/score-gemini.png" alt="Gemini 开桌" width="260" /> <img src="docs/screenshots/score-management.png" alt="逐局记录和牌局管理" width="260" />
 
 默认水墨开桌页画的是松下麻雀、一索、红中和五筒。标题下的风牌会随三麻和四麻切换。选庄后，每个座位的风牌按当前庄家更新，高亮的「東」表示庄家。供托旁的红点棒是图例，实际根数看文字。桌面版可展开左侧导航，手机底部可直接进入战绩、符番速查和算符。
 
-从「我的战绩」点月份可直达有记录的月份。输入多个名字查找共同参加的牌桌，用空格分隔。点某一桌回看原场，点净点走势中的柱形查看对应局的符番、立直与各家收支。月统计按每局发生时间计算，历史列表按最后一次记录归月，选择「全部月份」可以跨月查找。下图均使用合成牌局。
+在「战绩」切换逐场和逐局，沿曲线滑动查看累计净点，点曲线下方的记录直接回看。点累计净点收起图表，列表能多显示几局。逐局可单看和牌、放铳或被自摸，走势始终保留完整上下文。选择「筛选」可按牌友、三麻／四麻和完赛状态查找。多个名字用空格分隔。
+
+走势和打法统计按牌桌最后记录归月，包含整桌收支。月度同桌收支按每局发生时间计算。下图均使用合成牌局。
 
 ![记分首页](docs/screenshots/score-home.png)
 
 <img src="docs/screenshots/score-entry.png" alt="手机开桌" width="260" /> <img src="docs/screenshots/score-table.png" alt="座风和本场" width="260" /> <img src="docs/screenshots/score-quick.png" alt="符番速查" width="260" />
 
-<img src="docs/screenshots/score-history.png" alt="按月查战绩" width="260" /> <img src="docs/screenshots/score-result.png" alt="排名与累计净点" width="260" /> <img src="docs/screenshots/score-hand.png" alt="逐局详情" width="260" />
+<img src="docs/screenshots/score-history.png" alt="按月查战绩" width="260" /> <img src="docs/screenshots/score-compact-review.png" alt="收起走势查看逐局记录" width="260" /> <img src="docs/screenshots/score-hand.png" alt="逐局详情" width="260" />
 
 ### 调整座位
 
