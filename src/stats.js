@@ -3,6 +3,8 @@ export function monthlyStats(rooms, userId, month, profile = () => null) {
   const result = {
       month,
       hands: 0,
+      penalties: 0,
+      penaltyNet: 0,
       wins: 0,
       tsumo: 0,
       ron: 0,
@@ -25,10 +27,16 @@ export function monthlyStats(rooms, userId, month, profile = () => null) {
     for (const h of room.history) {
       if (h.kind === "finish" || ym.format(new Date(h.createdAt)) !== month)
         continue;
-      result.hands++;
+      const penalty = h.kind === "chombo";
+      if (penalty) {
+        result.penalties++;
+        result.penaltyNet += h.delta[seat];
+      } else {
+        result.hands++;
+        result.maxGain = Math.max(result.maxGain, h.delta[seat]);
+        result.maxLoss = Math.min(result.maxLoss, h.delta[seat]);
+      }
       result.net += h.delta[seat];
-      result.maxGain = Math.max(result.maxGain, h.delta[seat]);
-      result.maxLoss = Math.min(result.maxLoss, h.delta[seat]);
       const event = h.event;
       if (event?.kind === "win") {
         const winner = event.winners.some((w) => w.seat === seat);
@@ -56,7 +64,7 @@ export function monthlyStats(rooms, userId, month, profile = () => null) {
           };
           peers.set(m.id, peer);
         }
-        peer.hands++;
+        if (!penalty) peer.hands++;
         peer.net += h.delta[seat];
       }
     }
@@ -72,7 +80,8 @@ export function monthlyStats(rooms, userId, month, profile = () => null) {
     : 0;
   result.summary = result.hands
     ? `本月打了${result.hands}局，和牌率${result.winRate}%，放铳率${result.dealinRate}%。单局最高收入${result.maxGain.toLocaleString()}点，最高支出${Math.abs(result.maxLoss).toLocaleString()}点。`
-    : "本月还未开桌，记下第一局吧。";
+    : result.penalties ? "本月还没有完成的对局。" : "本月还未开桌，记下第一局吧。";
+  if (result.penalties) result.summary += `含诈胡罚付 ${result.penalties} 次，个人净变动 ${result.penaltyNet.toLocaleString()} 点，计入净点，不计局数。`;
   result.best = result.peers.filter((p) => p.net > 0)[0] ?? null;
   result.worst = [...result.peers].reverse().find((p) => p.net < 0) ?? null;
   return result;

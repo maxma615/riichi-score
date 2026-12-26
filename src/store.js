@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
+import { drawWarning } from "./score-history.js";
 import { monthlyStats } from "./stats.js";
 import { defaults, settle, integer } from "./scoring.js";
 export class HttpError extends Error {
@@ -190,7 +191,9 @@ export class Store {
         scores: [...s.scores],
         mySeat: s.members.findIndex(m => m?.id === u.id),
         net: s.scores[s.members.findIndex(m => m?.id === u.id)] - s.rules.start,
-        hands: s.history.filter(h => h.kind !== "finish").length,
+        hands: s.history.filter(h => h.kind !== "finish" && h.kind !== "chombo").length,
+        penalties: s.history.filter(h => h.kind === "chombo").length,
+        reviewCount: s.history.filter(h => drawWarning(h.event)).length,
         updatedAt: s.history.at(-1)?.createdAt ?? s.createdAt ?? null,
         names: s.members.map((m) =>
           m ? this.profile(m.id)?.name ?? m.name : "空位",
@@ -290,6 +293,8 @@ export class Store {
         s.members=order.map(i=>s.members[i]);s.scores=order.map(i=>s.scores[i]);
         s.dealer=0;s.dealerSelected=false;
       } else if (input.action === "undo") {
+        if (s.nextRoomId && this.db.prepare("SELECT 1 FROM rooms WHERE id=?").get(s.nextRoomId))
+          throw new HttpError(409, "已续桌，不能撤回上一桌的结算");
         const last = s.history.pop();
         if (!last) throw new HttpError(409, "没有可撤回的记录");
         Object.assign(s, last.before);

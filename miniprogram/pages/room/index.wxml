@@ -95,6 +95,7 @@
 </view>
 </view>
 <view class="card">
+<button wx:for="{{flagged}}" wx:key="index" data-index="{{item.index}}" bindtap="jumpHand" class="negative">待核对 · {{item.label}} {{item.honba}} 本场 · 立直与听牌不一致 ›</button>
 <view class="heading">逐局记录</view>
 <view class="small" wx:if="{{!history.length}}">记下第一局后，这里会显示每家的收支。</view>
 <block wx:for="{{history}}" wx:key="index">
@@ -179,7 +180,7 @@
   <button wx:for="{{rooms}}" wx:key="id" class="game" data-id="{{item.id}}" bindtap="open">
     <text class="place {{item.rank===1?'first':''}}">{{item.rank?item.rank+'位':item.finished?'结束':'继续'}}</text>
     <view class="game-copy">
-      <view class="small">{{item.date}} {{item.time}} · {{item.players===3?'三麻':'四麻'}} · {{item.hands}}局</view>
+      <view class="small">{{item.date}} {{item.time}} · {{item.players===3?'三麻':'四麻'}} · {{item.hands}}局{{item.penalties?' · 罚付'+item.penalties+'次':''}}</view>
       <view class="names">{{item.namesText}}</view>
     </view>
     <text class="{{item.net>=0?'positive':'negative'}}">{{item.netText}} ›</text>

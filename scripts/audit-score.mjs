@@ -33,7 +33,7 @@ function replay(room) {
       continue;
     }
     if (!h.event || h.event.kind !== h.kind) return false;
-    const { next, delta } = settle(state, h.event);
+    const { next, delta } = settle(state, h.event, {legacy: true});
     if (!isDeepStrictEqual(delta, h.delta)) return false;
     state = next;
   }
@@ -66,7 +66,9 @@ export function auditScore(file) {
       try {
         const room = JSON.parse(row.state);
         const hands = room.history.filter((h) => h.kind !== "finish");
-        report.hands += hands.length;
+        const penalties = hands.filter(h => h.kind === "chombo").length;
+        report.hands += hands.length - penalties;
+        if (penalties) report.penalties = (report.penalties || 0) + penalties;
         report.manualFinishes += room.history.length - hands.length;
         if (!hands.length) report.emptyRooms++;
         if (

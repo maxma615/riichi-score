@@ -374,3 +374,21 @@ test("战绩翻月时丢弃旧统计响应，筛选和加载更多不重复请�
   p.filter({currentTarget:{dataset:{key:"clear"}}});
   assert.equal(p.data.count,21);
 });
+
+test("原生记分切换诈胡清除其他结算影响，预览与提交一致", async () => {
+  const r={id:"table",version:3,hand:2,honba:1,dealer:2,pot:1,
+    members:["甲","乙","丙"].map(name=>({name})),scores:[34000,35000,35000],rules:{players:3,start:35000,rounds:1}};
+  let sent;
+  const p=page("record",{api:async(url,method,body)=>{if(body)sent=body;return r},nonce:()=> "check-chombo"}, {navigateBack(){}});
+  p.id=r.id;await p.load();
+  const choose=(key,value)=>p.choose({currentTarget:{dataset:{key,value}}});
+  p.toggleRiichi({currentTarget:{dataset:{seat:0}}});
+  choose("kind","draw");
+  assert.match(p.data.error,/立直者/);assert.equal(p.data.preview,null);
+  choose("kind","chombo");assert.equal(p.data.preview,null);
+  choose("offender",0);
+  assert.deepEqual(Array.from(p.data.preview,x=>x.value),[-6000,2000,4000]);
+  assert.equal(p.data.details.next.label,"原局重打");
+  await p.save();
+  assert.deepEqual({...sent.event},{kind:"chombo",offender:0});
+});

@@ -79,7 +79,7 @@ Page({
     const members = r.members.map((m, seat) => ({
       ...(m || {}),
       seat,
-      wind: winds[seat],
+      wind: winds[(seat - r.dealer + r.rules.players) % r.rules.players],
       avatar: avatar(m?.avatar),
       score: r.scores[seat],
       delta: r.scores[seat] - r.rules.start,
@@ -102,6 +102,9 @@ Page({
         (a, b) => b.score - a.score || a.seat - b.seat,
       ),
       history,
+      flagged: history
+        .filter((h) => h.warning)
+        .map((h) => ({ index: h.index, label: h.label, honba: h.honba })),
       path: scorePath(history),
       stamp: localStamp(
         r.history[r.history.length - 1]?.createdAt ?? r.createdAt ?? null,

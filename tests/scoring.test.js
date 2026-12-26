@@ -81,7 +81,7 @@ test("供托扣除、赢家领回与累计守恒", () => {
   assert.equal(r.next.hand, 1);
 });
 test("流局保留供托，下局领回", () => {
-  let s = settle(state(), { kind: "draw", tenpai: [0], riichi: [1, 2] }).next;
+  let s = settle(state(), { kind: "draw", tenpai: [0, 1, 2], riichi: [1, 2] }).next;
   assert.equal(s.pot, 2);
   assert.equal(s.honba, 1);
   assert.equal(s.dealer, 0);

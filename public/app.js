@@ -3,7 +3,6 @@ import {
   gameRows,
   groupResult,
   handRows,
-  drawWarning,
   localStamp,
   signed,
 } from "./score-history.js";
@@ -31,6 +30,7 @@ let followRoom = localStorage.getItem("riichi-room-mode") !== "history";
 let entryOptions = { players: 4, rounds: 2, kiriage: false, kazoe: true };
 let ronWinners = new Set();
 let recordLoser = -1;
+let offender = -1;
 let recordKind = "win";
 let quick = {
     fu: 30,
@@ -346,6 +346,7 @@ function renderRoom() {
   }
   const hands = handRows(room);
   const path = scorePath(hands);
+  const flagged = hands.filter((h) => h.warning);
   const n = room.rules.players;
   const status = roundStatus(room);
   const settingUp = !room.finished && !room.history.length;
@@ -380,7 +381,7 @@ function renderRoom() {
     <div class="between range"><small>累计最低 ${path.low}</small><small>累计最高 ${path.peak}</small></div>`
         : ""
     }<h2>每圈收支</h2><div class="scroll"><table><thead><tr><th>圈</th>${room.members.map((m, seat) => `<th>${esc(seatName(seat))}</th>`).join("")}</tr></thead><tbody>${circleRows()}</tbody></table></div></div>
-    <div class="card ledger"><div class="between"><h2>逐局记录</h2><small>${hands.length} 局 · 我的净点</small></div>
+    <div class="card ledger">${flagged.map((h) => `<button class="warning review-jump" data-review-hand="${h.index}">待核对 · ${h.label} ${h.honba} 本场 · 立直与听牌不一致 ›</button>`).join("")}<div class="between"><h2>逐局记录</h2><small>${hands.filter((h) => !h.penalty).length} 局${hands.some((h) => h.penalty) ? " · 含罚付" : ""} · 我的净点</small></div>
       ${
         hands
           .map(
@@ -395,6 +396,15 @@ function renderRoom() {
         '<p class="muted">记下第一局后，这里会显示每家的收支。</p>'
       }</div>
     <div class="card room-management"><h2>牌局管理</h2><div class="actions">${room.history.length ? '<button id="undo">撤回最近记录</button>' : ""}<button id="delete-room" class="delete-button">删除牌局</button></div></div>`;
+  const revealHand = (index) => {
+    const details = $("#hand-" + index);
+    details.open = true;
+    details.querySelector("summary").focus({ preventScroll: true });
+    details.scrollIntoView({ block: "center" });
+  };
+  $("#room")
+    .querySelectorAll("[data-review-hand]")
+    .forEach((b) => (b.onclick = () => revealHand(b.dataset.reviewHand)));
   $("#room")
     .querySelectorAll("[data-hand]")
     .forEach((b) => {
@@ -403,12 +413,7 @@ function renderRoom() {
         top: v.top + "%",
         height: v.height + "%",
       });
-      b.onclick = () => {
-        const details = $("#hand-" + v.index);
-        details.open = true;
-        details.querySelector("summary").focus({ preventScroll: true });
-        details.scrollIntoView({ block: "center" });
-      };
+      b.onclick = () => revealHand(v.index);
     });
   if ($("#back-history")) $("#back-history").onclick = () => showHistory(true);
   $("#back-home").onclick = () => task(goHome);
@@ -520,7 +525,7 @@ function renderRoom() {
     $("#finish").onclick = () =>
       confirmAction(
         "结束这一场？",
-        "保留所有记录和点数。未领走的立直供托仍单独显示，结束操作可以撤回。",
+        "保留所有记录和点数。未领走的立直供托仍单独显示，续桌前可以撤回结束操作。",
         "finish",
       );
 }
@@ -699,10 +704,11 @@ function openRecord() {
   const recordVersion = room.version;
   ronWinners = new Set();
   recordLoser = -1;
+  offender = -1;
   recordKind = "win";
   modal({
     title: `${roundLabel(room.hand, room.rules.players)} · 记一局`,
-    body: `<div class="record-status"><b>${room.honba} 本场</b><span>${esc(roundStatus(room).label)} · 庄家 ${esc(roundStatus(room).dealerName)}</span></div><form id="record-form"><div class="choice-row result-types"><button type="button" data-result="win">和牌</button><button type="button" data-result="draw">荒牌流局</button><button type="button" data-result="abort">途中流局</button></div><div id="record-fields"></div><div class="divider"><p class="muted">本局立直 · 每人1000点</p><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-riichi-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div></div><div id="preview"></div><div class="actions"><button class="primary" data-submit>确认记分</button></div></form>`,
+    body: `<div class="record-status"><b>${room.honba} 本场</b><span>${esc(roundStatus(room).label)} · 庄家 ${esc(roundStatus(room).dealerName)}</span></div><form id="record-form"><div class="choice-row result-types"><button type="button" data-result="win">和牌</button><button type="button" data-result="draw">荒牌流局</button><button type="button" data-result="abort">途中流局</button><button type="button" data-result="chombo">诈胡</button></div><div id="record-fields"></div><div id="riichi-field" class="divider"><p class="muted">本局立直 · 每人1000点</p><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-riichi-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div></div><div id="preview"></div><div class="actions"><button class="primary" data-submit>确认记分</button></div></form>`,
   });
   document.querySelectorAll("[data-result]").forEach(
     (b) =>
@@ -801,6 +807,26 @@ function recordFields() {
     b.classList.toggle("selected", selected);
     b.setAttribute("aria-pressed", String(selected));
   });
+  $("#riichi-field").hidden = kind === "chombo";
+  if (kind === "chombo") {
+    $("#record-fields").innerHTML =
+      `<h2 class="record-question">谁被判诈胡？</h2>
+      <p class="muted">仅在全桌确认本局作废时使用。反向满贯，庄家付每人 4,000 点，闲家付庄家 4,000 点、其他闲家各 2,000 点。</p>
+      <div class="choice-row winner-picker">${room.members.map((m, seat) => `<button type="button" data-offender="${seat}" aria-pressed="${offender === seat}">${esc(seatName(seat))}${seat === room.dealer ? " · 庄" : ""}</button>`).join("")}</div>
+      <p class="muted">原局重打，不加本场。本局立直棒退回，保留此前供托 ${room.pot} 根。</p>`;
+    document.querySelectorAll("[data-offender]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          offender = Number(b.dataset.offender);
+          document
+            .querySelectorAll("[data-offender]")
+            .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          previewEvent();
+        }),
+    );
+    previewEvent();
+    return;
+  }
   $("#record-fields").innerHTML = win
     ? `<h2 class="record-question">谁和牌了？</h2><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-winner-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div><div id="method-choice"><h3>怎么和的？</h3><div class="choice-row"><button type="button" data-method="tsumo">自摸</button><button type="button" data-method="ron">荣和</button></div></div><div id="loser-choice"><h3>谁放铳了？</h3><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-loser-seat="${s}">${esc(seatName(s))}</button>`).join("")}</div></div><div id="winning-details">${room.members.map((m, s) => winnerInputs(s, true)).join("")}</div>`
     : kind === "draw"
@@ -891,7 +917,7 @@ function previewEvent() {
       view = settlementView(room, event);
     const num = (x) => x.toLocaleString();
     $("#preview").innerHTML =
-      `${drawWarning(event) ? `<p class="warning">${drawWarning(event)}</p>` : ""}${view.winning ? `<h3>每人最终支付</h3><table class="payment-table"><thead><tr><th>玩家</th><th>基础点数</th><th>本场加点</th><th>最终支付</th></tr></thead><tbody>${view.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${num(r.base)}</td><td>+${num(r.bonus)}</td><td><b>${num(r.total)}</b></td></tr>`).join("")}</tbody></table>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}：${num(t.base)} + ${num(t.bonus)} = <b>${num(t.total)}</b></p>`).join("")}${view.potIncome ? `<p>供托收入：${num(view.potIncome)} 点</p>` : ""}` : ""}<h3>本局收支</h3>${view.rows.map((r) => `<div class="line"><span>${esc(r.name)}${r.riichi ? ` · 立直支出 ${num(r.riichi)}` : ""}</span><b class="${r.positive ? "positive" : "negative"}">${r.value > 0 ? "+" : ""}${num(r.value)}</b></div>`).join("")}<div class="next-round">${view.next.finished ? "记分后：本场结束，查看总成绩" : "记分后：" + roundLabel(view.next.hand, room.rules.players) + " · <b>" + view.next.honba + " 本场</b><br>" + esc(view.next.dealerName) + " · " + view.next.label}</div>`;
+      `${view.penalty ? `<h3>诈胡赔付明细</h3>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}　<b>${num(t.total)} 点</b></p>`).join("")}` : ""}${view.winning ? `<h3>每人最终支付</h3><table class="payment-table"><thead><tr><th>玩家</th><th>基础点数</th><th>本场加点</th><th>最终支付</th></tr></thead><tbody>${view.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${num(r.base)}</td><td>+${num(r.bonus)}</td><td><b>${num(r.total)}</b></td></tr>`).join("")}</tbody></table>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}：${num(t.base)} + ${num(t.bonus)} = <b>${num(t.total)}</b></p>`).join("")}${view.potIncome ? `<p>供托收入：${esc(view.potName)} 领取 ${num(view.potIncome)} 点</p>` : ""}` : ""}<h3>本局收支</h3>${view.rows.map((r) => `<div class="line"><span>${esc(r.name)}${r.riichi ? ` · 立直支出 ${num(r.riichi)}` : ""}</span><b class="${r.positive ? "positive" : "negative"}">${r.value > 0 ? "+" : ""}${num(r.value)}</b></div>`).join("")}<div class="next-round">${view.next.finished ? "记分后：本场结束，查看总成绩" : "记分后：" + roundLabel(view.next.hand, room.rules.players) + " · <b>" + view.next.honba + " 本场</b><br>" + esc(view.next.dealerName) + " · " + view.next.label}</div>`;
     $("#record-form [data-submit]").disabled = false;
   } catch (e) {
     $("#preview").textContent = e.message;
@@ -903,6 +929,10 @@ function readEvent() {
     riichi = [
       ...document.querySelectorAll('[data-riichi-seat][aria-pressed="true"]'),
     ].map((x) => Number(x.dataset.riichiSeat));
+  if (kind === "chombo") {
+    if (offender < 0) throw Error("请选择违规玩家");
+    return { kind, offender };
+  }
   if (kind === "draw")
     return {
       kind,
@@ -1141,7 +1171,7 @@ function gameButton(g, recent = false) {
   const key = recent ? "data-open" : "data-history-room";
   return `<button class="${recent ? "recent-game" : "history-game"}" ${key}="${esc(g.id)}" data-live="${!g.finished}">
     <span class="place ${g.rank === 1 ? "first" : ""}">${g.rank ? g.rank + "位" : g.finished ? "结束" : recent ? "继续" : "查看"}</span>
-    <span class="game-copy"><span class="game-time">${recent ? esc(g.date.startsWith(currentMonth().slice(0, 4)) ? g.date.slice(5) : g.date) + " " : ""}${esc(g.time)}　${g.players === 3 ? "三麻" : "四麻"} · ${g.hands}局${recent && g.finished ? "" : " · " + g.state}</span><span class="names" title="${esc(g.namesText)}">${esc(g.namesText)}</span></span>
+    <span class="game-copy"><span class="game-time">${recent ? esc(g.date.startsWith(currentMonth().slice(0, 4)) ? g.date.slice(5) : g.date) + " " : ""}${esc(g.time)}　${g.players === 3 ? "三麻" : "四麻"} · ${g.hands}局${g.penalties ? " · 罚付" + g.penalties + "次" : ""}${recent && g.finished ? "" : " · " + g.state}${g.reviewCount ? `<b class="negative"> · 待核对 ${g.reviewCount} 局</b>` : ""}</span><span class="names" title="${esc(g.namesText)}">${esc(g.namesText)}</span></span>
     <strong class="${tone(g.net)}">${g.netText}</strong><span class="chevron" aria-hidden="true">›</span></button>`;
 }
 async function renderMe(cachedGames) {
@@ -1177,6 +1207,7 @@ async function renderMe(cachedGames) {
     </details></aside>
     <section class="card game-history">
       <div class="between"><h2>对局历史记录</h2><button class="text-button" id="scope"></button></div>
+      ${games.some((g) => g.reviewCount) ? `<button id="review" class="warning" data-status="review">立直与听牌不一致 · 查看全部 ${games.filter((g) => g.reviewCount).length} 桌待核对记录</button>` : ""}
       <div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="搜索牌友" placeholder="搜索牌友，多人用空格分隔" value="${esc(filters.query)}"></div>
       <div class="filters"><div class="choice-row">${[
         [0, "全部"],
@@ -1316,10 +1347,15 @@ async function renderMe(cachedGames) {
   );
   me.querySelectorAll("[data-status]").forEach(
     (b) =>
-      (b.onclick = () =>
-        change({
-          status: b.dataset.status === filters.status ? "" : b.dataset.status,
-        })),
+      (b.onclick = () => {
+        if (b.dataset.status === "review" && filters.status !== "review") {
+          $("#search").value = "";
+          change({ all: true, query: "", players: 0, status: "review" });
+        } else
+          change({
+            status: b.dataset.status === filters.status ? "" : b.dataset.status,
+          });
+      }),
   );
   refresh();
 }

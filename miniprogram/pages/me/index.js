@@ -65,6 +65,12 @@ Page({
   filter(e) {
     const { key, value } = e.currentTarget.dataset;
     if (key === "players") this.setData({ players: Number(value) });
+    if (key === "review")
+      this.setData(
+        this.data.status === "review"
+          ? { status: "" }
+          : { status: "review", all: true, query: "", players: 0 },
+      );
     if (key === "status")
       this.setData({ status: this.data.status === value ? "" : value });
     if (key === "all") this.setData({ all: !this.data.all });
@@ -110,6 +116,7 @@ Page({
         .reverse();
       this.setData({
         profile,
+        reviewTables: games.filter((g) => g.reviewCount).length,
         stats,
         months,
         all:

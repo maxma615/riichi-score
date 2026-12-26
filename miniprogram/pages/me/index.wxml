@@ -29,13 +29,14 @@
       <view class="line">带负之人　{{stats.worst?stats.worst.name:'暂无'}}</view>
       <view class="small">与你同桌时，你的累计净点</view>
       <view wx:for="{{stats.peers}}" wx:key="id" class="line">
-        <view class="row"><image wx:if="{{item.avatar}}" class="avatar" src="{{item.avatar}}"/><text>{{item.name}} · {{item.hands}}局</text></view>
+        <view class="row"><image wx:if="{{item.avatar}}" class="avatar" src="{{item.avatar}}"/><text>{{item.name}} · {{item.hands}}局{{item.penalties?' · 罚付'+item.penalties+'次':''}}</text></view>
         <text class="{{item.net>=0?'positive':'negative'}}">{{item.net>0?'+':''}}{{item.net}}</text>
       </view>
     </block>
   </view>
   <view class="card">
     <view class="between"><view class="heading">对局历史记录</view><button class="plain" data-key="all" bindtap="filter">{{all?'仅看所选月':'全部月份'}}</button></view>
+    <button wx:if="{{reviewTables}}" data-key="review" class="{{status==='review'?'selected':'negative'}}" bindtap="filter">立直与听牌不一致 · 查看全部 {{reviewTables}} 桌待核对记录</button>
     <input value="{{query}}" placeholder="搜索牌友，多人用空格分隔" bindinput="search"/>
     <view class="filters">
       <button data-key="players" data-value="0" bindtap="filter" class="{{players===0?'selected':''}}">全部</button>
@@ -54,7 +55,8 @@
       <button class="game" data-id="{{item.id}}" bindtap="openHistory">
         <text class="place {{item.rank===1?'first':''}}">{{item.rank?item.rank+'位':item.finished?'结束':'查看'}}</text>
         <view class="game-copy">
-          <view class="small">{{item.time}}　{{item.players===3?'三麻':'四麻'}} · {{item.hands}}局 · {{item.state}}</view>
+          <view class="small">{{item.time}}　{{item.players===3?'三麻':'四麻'}} · {{item.hands}}局{{item.penalties?' · 罚付'+item.penalties+'次':''}} · {{item.state}}</view>
+          <view wx:if="{{item.reviewCount}}" class="negative">待核对 {{item.reviewCount}} 局</view>
           <view class="names">{{item.namesText}}</view>
         </view>
         <text class="{{item.net>=0?'positive':'negative'}}">{{item.netText}} ›</text>

@@ -453,12 +453,33 @@ for (const engine of [chromium, webkit])
         await page.locator('[data-result="draw"]').click();
         await page.locator('[data-tenpai-seat="0"]').click();
         await page.locator('[data-riichi-seat="1"]').click();
+        await expect(page.locator("#preview")).toContainText("立直者须勾选听牌");
+        await expect(page.locator("#record-form [data-submit]")).toBeDisabled();
+        await page.locator('[data-tenpai-seat="1"]').click();
         await page
           .getByRole("button", { name: "确认记分", exact: true })
           .click();
         await expect(page.locator("#modal")).not.toBeVisible();
         await expect(page.getByText(/供托 1 根/)).toBeVisible();
-        await expect(page.locator(".seat").nth(0)).toContainText("28,000");
+        await expect(page.locator(".seat").nth(0)).toContainText("26,500");
+        await page.locator("#record").click();
+        await page.locator('[data-riichi-seat="0"]').click();
+        await page.locator('[data-result="chombo"]').click();
+        await expect(page.locator("#riichi-field")).toBeHidden();
+        await expect(page.locator("#record-form [data-submit]")).toBeDisabled();
+        await page.locator('[data-offender="1"]').click();
+        await expect(page.locator("#preview .payment-transfer")).toHaveCount(3);
+        await expect(page.locator("#preview")).toContainText("-8,000");
+        await expect(page.locator("#preview")).toContainText("原局重打");
+        await page.locator("#record-form [data-submit]").click();
+        await expect(page.locator("#modal")).not.toBeVisible();
+        await expect(page.locator(".seat").first()).toContainText("30,500");
+        await expect(page.locator(".round-status")).toContainText("连庄 1 次");
+        await expect(page.locator(".hand").first()).toContainText("诈胡罚付");
+        await page.locator("#undo").click();
+        await page.locator("#confirm-action").click();
+        await expect(page.locator(".seat").first()).toContainText("26,500");
+        await expect(page.getByText(/供托 1 根/)).toBeVisible();
         assert.equal(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
@@ -471,7 +492,7 @@ for (const engine of [chromium, webkit])
         });
         await page.getByRole("button", { name: "我的", exact: true }).click();
         await expect(page.locator("#me")).toContainText("净点数");
-        await expect(page.locator("#me .seat").first()).toContainText("3,000");
+        await expect(page.locator("#me .seat").first()).toContainText("1,500");
         await expect(page.locator("#me")).toContainText("同桌收支");
         await expect(page.locator("#me")).toContainText("带福之人");
         await expect(page.locator("#me")).toContainText("带负之人");

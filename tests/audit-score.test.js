@@ -21,7 +21,7 @@ test("只读核算区分流局待核对、手动结束和损坏的牌谱，继�
     action: "record",
     nonce: "audit-draw",
     version: r.version,
-    event: { kind: "draw", riichi: [1], tenpai: [0] },
+    event: { kind: "draw", riichi: [1], tenpai: [0, 1] },
   });
   r = store.command(a, r.id, {
     action: "finish",
@@ -29,6 +29,13 @@ test("只读核算区分流局待核对、手动结束和损坏的牌谱，继�
     version: r.version,
   });
   const before = store.raw(r.id);
+  // Recreate a pre-validation record without admitting it through current input checks.
+  before.history[0].event.tenpai = [0];
+  before.history[0].delta = [3000, -2500, -1500];
+  before.scores = [38000, 32500, 33500];
+  before.history[1].before.scores = [...before.scores];
+  store.save(before);
+  assert.equal(store.list(a)[0].reviewCount, 1);
   assert.deepEqual(auditScore(file), {
     integrity: true,
     orphanCommands: 0,

@@ -1,4 +1,3 @@
-const { drawWarning } = require("../../utils/score-history");
 const { api, nonce, error } = require("../../utils/api");
 const { roundStatus, settlementView } = require("../../utils/settlement-view");
 const { FU, points } = require("../../utils/scoring");
@@ -22,6 +21,7 @@ Page({
     winners: [],
     winForms: [],
     winnerFlags: [],
+    offender: -1,
     loser: -1,
     riichi: [],
     tenpai: [],
@@ -137,6 +137,13 @@ Page({
   },
   event() {
     const d = this.data;
+    if (d.kind === "chombo") {
+      if (d.offender < 0) throw Error("请选择违规玩家");
+      return { kind: d.kind, offender: d.offender };
+    }
+    if (d.kind === "draw")
+      return { kind: d.kind, tenpai: d.tenpai, riichi: d.riichi };
+    if (d.kind === "abort") return { kind: d.kind, riichi: d.riichi };
     if (d.kind === "win") {
       if (!d.winners.length) throw Error("请选择和牌玩家");
       if (!d.method) throw Error("请选择自摸或荣和");
@@ -180,13 +187,16 @@ Page({
       const event = this.event();
       const details = settlementView(this.data.room, event);
       this.setData({
-        warning: drawWarning(event),
         preview: details.rows,
         details,
         error: "",
       });
     } catch (e) {
-      this.setData({ preview: null, error: e.message });
+      this.setData({
+        preview: null,
+        details: null,
+        error: e.message,
+      });
     }
   },
   async save() {

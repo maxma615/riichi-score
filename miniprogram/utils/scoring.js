@@ -20,7 +20,7 @@ function points({
   kazoe = true,
 }) {
   integer(players, 3, 4, "人数");
-  integer(honba, 0, 100, "本场");
+  integer(honba, 0, 1000000, "本场");
   integer(yakuman, 0, 6, "役满倍数");
   if (!["ron", "tsumo"].includes(method))
     throw new ValidationError("和牌方式无效");
@@ -97,7 +97,12 @@ const seats = (value, n, label) => {
   value.forEach((s) => integer(s, 0, n - 1, label));
   return value;
 };
-function settle(state, event) {
+// Only the offline audit replays old records with the original permissive input rules.
+function settle(state, event, { legacy = false } = {}) {
+  if (!event || typeof event !== "object")
+    throw new ValidationError("请填写结算结果");
+  if (state.finished) throw new ValidationError("牌局已结束");
+  let potSeat = null;
   const next = JSON.parse(JSON.stringify(state)),
     n = state.rules.players,
     delta = Array(n).fill(0),
@@ -123,7 +128,7 @@ function settle(state, event) {
     )
       throw new ValidationError("和牌输入无效");
     const wins = seats(
-      event.winners.map((w) => w.seat),
+      event.winners.map((w) => w?.seat),
       n,
       "和牌座位",
     );
@@ -136,13 +141,15 @@ function settle(state, event) {
       if (wins.includes(event.loser))
         throw new ValidationError("赢家不能同时放铳");
     }
-    const recipient =
+    potSeat =
       event.method === "ron"
         ? [...wins].sort(
             (a, b) => ((a - event.loser + n) % n) - ((b - event.loser + n) % n),
           )[0]
         : wins[0];
     for (const w of event.winners) {
+      if (!legacy && !w.yakuman && (w.fu == null || w.han == null))
+        throw new ValidationError("普通和牌请填写符数和番数");
       const p = points({
         ...w,
         method: event.method,
@@ -158,13 +165,17 @@ function settle(state, event) {
           if (s !== w.seat)
             transfer(s, w.seat, s === state.dealer ? p.parent : p.child);
     }
-    delta[recipient] += pot * 1000;
+    delta[potSeat] += pot * 1000;
     pot = 0;
     keep = wins.includes(state.dealer);
     description = event.method === "ron" ? "荣和" : "自摸";
     next.honba = keep ? state.honba + 1 : 0;
   } else if (event.kind === "draw") {
     const tenpai = seats(event.tenpai ?? [], n, "听牌座位");
+    if (!legacy && paid.some((s) => !tenpai.includes(s)))
+      throw new ValidationError(
+        "立直者须勾选听牌。若已判定无听立直违规，请改记诈胡。",
+      );
     keep = tenpai.includes(state.dealer);
     if (tenpai.length && tenpai.length < n)
       for (let s = 0; s < n; s++)
@@ -173,6 +184,23 @@ function settle(state, event) {
           : -3000 / (n - tenpai.length);
     next.honba++;
     description = "荒牌流局";
+  } else if (event.kind === "chombo") {
+    const offender = integer(event.offender, 0, n - 1, "违规座位");
+    if (paid.length || event.winners?.length || event.tenpai?.length)
+      throw new ValidationError(
+        "诈胡只记罚付，退回本局立直棒，不与和牌或流局合并",
+      );
+    // Reverse mangan. The current hand never settled, so no new deposits or honba.
+    for (let i = 0; i < n; i++) {
+      if (i !== offender)
+        transfer(
+          offender,
+          i,
+          offender === state.dealer || i === state.dealer ? 4000 : 2000,
+        );
+    }
+    keep = true;
+    description = "诈胡罚付";
   } else if (event.kind === "abort") {
     keep = true;
     next.honba++;
@@ -184,13 +212,14 @@ function settle(state, event) {
   }
   next.scores = state.scores.map((s, i) => s + delta[i]);
   next.pot = pot;
-  if (state.rules.rounds && next.hand >= n * state.rules.rounds) next.finished = true;
+  if (state.rules.rounds && next.hand >= n * state.rules.rounds)
+    next.finished = true;
   if (
     next.scores.reduce((a, b) => a + b, 0) + pot * 1000 !==
     n * state.rules.start
   )
     throw new ValidationError("点数不守恒");
-  return { next, delta, description };
+  return { next, delta, description, potSeat };
 }
 
 module.exports = { ValidationError, FU, integer, points, defaults, settle };

@@ -3,7 +3,7 @@ const { points, settle } = require('./scoring');
 function roundStatus(room) {
   let repeats = 0;
   for (const h of [...(room.history || [])].reverse()) {
-    if (h.kind === "finish") continue;
+    if (h.kind === "finish" || h.kind === "chombo") continue;
     if (h.hand !== room.hand) break;
     repeats++;
   }
@@ -67,13 +67,36 @@ function settlementView(room, event) {
       }
     }
   }
+  if (event.kind === "chombo") {
+    const payer = rows[event.offender];
+    payer.total = payer.base = -payer.value;
+    for (const row of rows) {
+      if (row.seat !== payer.seat)
+        transfers.push({
+          from: payer.seat,
+          to: row.seat,
+          fromName: payer.name,
+          toName: row.name,
+          base: row.value,
+          bonus: 0,
+          total: row.value,
+        });
+    }
+  }
   const continuing =
     settled.next.dealer === room.dealer && settled.next.hand === room.hand;
   const next = {
     honba: settled.next.honba,
     dealerName: rows[settled.next.dealer].name,
     finished: !!settled.next.finished,
-    label: settled.next.finished ? "本场结束" : continuing ? `连庄 ${roundStatus(room).repeats + 1} 次` : "换庄",
+    label:
+      event.kind === "chombo"
+        ? "原局重打"
+        : settled.next.finished
+          ? "本场结束"
+          : continuing
+            ? `连庄 ${roundStatus(room).repeats + 1} 次`
+            : "换庄",
     hand: settled.next.hand,
   };
   return {
@@ -81,6 +104,8 @@ function settlementView(room, event) {
     transfers,
     next,
     winning: event.kind === "win",
+    penalty: event.kind === "chombo",
+    potName: rows[settled.potSeat]?.name || "",
     potIncome:
       event.kind === "win"
         ? (room.pot + (event.riichi || []).length) * 1000

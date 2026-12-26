@@ -2,6 +2,7 @@ import { chromium, webkit, expect } from "@playwright/test";
 import { createApp } from "../src/server.js";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { strict as assert } from "node:assert";
+import { settle } from "../src/scoring.js";
 import { localStamp } from "../src/score-history.js";
 mkdirSync(".local/test-data", { recursive: true });
 const dir = mkdtempSync(".local/test-data/history-");
@@ -43,6 +44,18 @@ try {
         },
       });
     const room = store.raw(r.id);
+    // Old clients could accept this conflicting draw. Retain its original outcome.
+    if (i === 0) {
+      const h = room.history.at(-1);
+      const event = { kind: "draw", riichi: [0], tenpai: [1] };
+      const { next, delta, description } = settle(
+        { rules: room.rules, ...h.before },
+        event,
+        { legacy: true },
+      );
+      Object.assign(h, { kind: "draw", event, delta, description });
+      Object.assign(room, next);
+    }
     for (const h of room.history)
       h.createdAt =
         (i === 0 ? "2020-01" : current) +
@@ -105,6 +118,14 @@ try {
         .toBeLessThan(4);
       await p.click('[data-status="active"]');
       await expect(entries).toHaveCount(0);
+      await p.click("#review");
+      await expect(entries).toHaveCount(1);
+      await expect(entries.first()).toContainText("待核对 1 局");
+      await entries.first().click();
+      await p.click(".review-jump");
+      await expect(p.locator("#hand-5[open]")).toContainText(
+        "有立直玩家未勾选听牌",
+      );
       assert.deepEqual(errors, []);
       console.log(
         engine.name() + " 24 桌跨月筛选、旧桌回看、走势定位和返回位置通过",

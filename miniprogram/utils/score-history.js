@@ -19,6 +19,7 @@ function gameRows(
   return games
     .filter((g) => {
       if (players && g.players !== players) return false;
+      if (status === "review" && !g.reviewCount) return false;
       if (
         (status === "finished" && !g.finished) ||
         (status === "active" && g.finished)
@@ -38,7 +39,7 @@ function gameRows(
       day = date;
       const score = g.scores?.[g.mySeat];
       const rank =
-        g.finished && g.hands && score !== undefined
+        g.finished && (g.hands || g.penalties) && score !== undefined
           ? 1 +
             g.scores.filter(
               (v, i) => v > score || (v === score && i < g.mySeat),
@@ -48,6 +49,8 @@ function gameRows(
         id: g.id,
         players: g.players,
         hands: g.hands,
+        penalties: g.penalties || 0,
+        reviewCount: g.reviewCount || 0,
         finished: g.finished,
         rank,
         heading,
@@ -56,7 +59,11 @@ function gameRows(
         namesText: g.names.join(" / "),
         net: g.net,
         netText: signed(g.net),
-        state: g.finished ? "已结束" : g.hands ? "进行中" : "待开局",
+        state: g.finished
+          ? "已结束"
+          : g.hands || g.penalties
+            ? "进行中"
+            : "待开局",
       };
     });
 }
@@ -92,6 +99,23 @@ function handRows(room) {
         const pot = (h.before?.pot || 0) + (e.riichi?.length || 0);
         if (pot) lines.push("领取供托　" + pot + " 根");
       }
+      if (e?.kind === "chombo") {
+        lines.push("违规者　" + name(e.offender) + " · 反向满贯");
+        for (let seat = 0; seat < n; seat++) {
+          if (seat !== e.offender)
+            lines.push(
+              name(e.offender) +
+                " → " +
+                name(seat) +
+                "　" +
+                signed(h.delta[seat]) +
+                " 点",
+            );
+        }
+        lines.push(
+          "原局重打，本场不变，保留此前供托 " + (h.before?.pot || 0) + " 根。",
+        );
+      }
       if (e?.kind === "draw")
         lines.push("听牌　" + (e.tenpai?.map(name).join("、") || "无人听牌"));
       if (e?.riichi?.length)
@@ -113,6 +137,7 @@ function handRows(room) {
         label,
         dealerName: h.before?.dealer == null ? "未记录" : name(h.before.dealer),
         honba: h.honba,
+        penalty: h.kind === "chombo",
         description: h.description,
         changes,
         lines,
@@ -139,7 +164,8 @@ function scorePath(rows) {
       low = Math.min(total, low);
       return {
         index: h.index,
-        label: h.label + " · " + h.honba + "本场",
+        label:
+          h.label + " · " + h.honba + "本场" + (h.penalty ? " · 诈胡罚付" : ""),
         value: total,
         text: signed(total),
       };

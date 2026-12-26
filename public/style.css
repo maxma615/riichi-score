@@ -1599,3 +1599,24 @@ body:has(dialog[open]) {
 #group-result:empty {
   display: none;
 }
+
+.result-types button {
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .result-types {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+#preview:has(+ .actions [data-submit]:disabled) {
+  color: var(--red);
+}
+
+.review-jump,
+#review {
+  width: 100%;
+  font-size: 14px;
+  text-align: left;
+  margin: 8px 0;
+}
