@@ -1347,45 +1347,45 @@ function gameButton(g, recent = false) {
     <span class="game-copy"><span class="game-time">${recent ? esc(g.date.startsWith(currentMonth().slice(0, 4)) ? g.date.slice(5) : g.date) + " " : ""}${esc(g.time)}　${g.players === 3 ? "三麻" : "四麻"} · ${g.hands}局${g.penalties ? " · 罚付" + g.penalties + "次" : ""}${recent && g.finished ? "" : " · " + g.state}${g.reviewCount ? `<b class="negative"> · 待核对 ${g.reviewCount} 局</b>` : ""}</span><span class="names" title="${esc(g.namesText)}">${esc(g.namesText)}</span></span>
     <strong class="${tone(g.net)}">${g.netText}</strong><span class="chevron" aria-hidden="true">›</span></button>`;
 }
-const settingsButton = `<button id="settings" aria-haspopup="dialog">
-<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2h4l.6 2.5 2 .95 2.35-.95 2.2 3.6-1.85 1.8v4.2l1.85 1.8-2.2 3.6-2.35-.95-2 .95L14 22h-4l-.6-2.5-2-.95-2.35.95-2.2-3.6 1.85-1.8V9.9L2.85 8.1l2.2-3.6 2.35.95 2-.95Z"/><circle cx="12" cy="12" r="3.5"/></svg>设置</button>`;
-function openSettings() {
-  const selected = document.documentElement.dataset.theme;
-  const choices = [
-    ["ink", "松间水墨", "宣纸 · 松绿"],
-    ["gemini", "Gemini", "月白 · 蓝紫"],
+const editProfileButton = `<button id="edit-profile" aria-haspopup="dialog">
+<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>改昵称</button>`;
+function themePanel(guest = false) {
+  const selected = document.documentElement.dataset.theme || "ink";
+  const choices = window.RIICHI_THEMES || [
+    { id: "ink", name: "松间水墨", note: "宣纸 · 松绿" },
+    { id: "gemini", name: "Gemini", note: "暖白 · 天空蓝" },
+    { id: "claude", name: "Claude", note: "象牙纸 · 陶土" },
+    { id: "linear", name: "Linear", note: "深空夜 · 紫蓝" },
+    { id: "supabase", name: "Supabase", note: "夜翠桌 · 翡翠" },
   ];
-  modal({
-    title: "设置",
-    body: `<section class="appearance"><h3>界面主题</h3>
-      <div class="theme-options">${choices
-        .map(
-          ([id, name, note]) => `
-        <button data-set-theme="${id}" aria-pressed="${selected === id}" aria-label="${name}">
-          <span class="sample" aria-hidden="true">日麻<br>记分</span>
-          <span class="theme-caption">${name}<small>${note}</small></span>
-        </button>`,
-        )
-        .join("")}</div>
-      <p id="theme-status" class="muted" role="status">选择后立即生效，仅保存在当前浏览器。</p>
-      </section>${user ? '<button id="edit-profile">编辑昵称<span aria-hidden="true">›</span></button>' : ""}`,
+  return `<section class="card theme-panel${guest ? " guest-theme" : ""}" aria-label="界面主题">
+    <div class="between theme-panel-head"><h2>界面主题</h2><p id="theme-status" class="muted" role="status">点选即刻切换，保存于本机</p></div>
+    <div class="theme-options">${choices
+      .map(
+        ({ id, name, note }) => `
+      <button type="button" data-set-theme="${id}" aria-pressed="${selected === id}" aria-label="${name}">
+        <span class="sample" aria-hidden="true">日麻<br>记分</span>
+        <span class="theme-caption">${name}<small>${note}</small></span>
+      </button>`,
+      )
+      .join("")}</div>
+  </section>`;
+}
+function openEditProfile() {
+  if (!user) return;
+  modal({ title: "修改昵称", body: '<div id="edit"></div>' });
+  mountAccountName($("#edit"), {
+    name: user.name,
+    api,
+    changed: accountNameChanged,
   });
-  if ($("#edit-profile"))
-    $("#edit-profile").onclick = () => {
-      modal({ title: "个人资料", body: '<div id="edit"></div>' });
-      mountAccountName($("#edit"), {
-        name: user.name,
-        api,
-        changed: accountNameChanged,
-      });
-    };
 }
 async function renderMe(cachedGames) {
   const me = $("#me");
   if (!user) {
-    me.innerHTML = `<div class="between page-heading guest-heading"><h1 class="ledger-title">我的</h1>${settingsButton}</div>
+    me.innerHTML = `<div class="between page-heading guest-heading"><h1 class="ledger-title">我的</h1></div>
+      ${themePanel(true)}
       <div class="welcome login-intro"><h2>我的战绩</h2><p>登录后查看过去的牌桌和每月收支。</p></div><div id="login"></div>`;
-    $("#settings").onclick = openSettings;
     mountAccountName($("#login"), { api, changed: accountNameChanged });
     return;
   }
@@ -1399,7 +1399,8 @@ async function renderMe(cachedGames) {
   const label = filters.month === currentMonth() ? "本月" : "该月";
   const peer = (title, item) =>
     `<div><small>${title}</small><p>${item ? esc(item.name) + ' <b class="' + tone(item.net) + '">' + signed(item.net) + "</b>" : "暂无"}</p></div>`;
-  me.innerHTML = `<div class="between page-heading"><h1 class="ledger-title">我的战绩</h1>${settingsButton}</div>
+  me.innerHTML = `<div class="between page-heading"><h1 class="ledger-title">我的战绩</h1>${editProfileButton}</div>
+    ${themePanel()}
     <div class="review-grid"><aside>
     <div class="card overview">
       <div class="month-counter"><button data-step="-1" aria-label="上个月">‹</button><button id="stats-month" aria-label="选择月份">${y} 年 ${Number(m)} 月 ⌄</button><button data-step="1" aria-label="下个月" ${filters.month >= currentMonth() ? "disabled" : ""}>›</button></div>
@@ -1432,7 +1433,7 @@ async function renderMe(cachedGames) {
       <div class="between"><small id="count" role="status"></small><button id="clear" class="text-button">清除筛选</button></div>
       <p id="group-result" role="status"></p><div id="games"></div>
     </section></div>`;
-  $("#settings").onclick = openSettings;
+  $("#edit-profile").onclick = openEditProfile;
   $("#stats-month").onclick = () => {
     const months = [
       ...new Set([

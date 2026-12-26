@@ -10,7 +10,7 @@
 
 ## 雀叙牌谱 · 记分与战绩
 
-在「我的 → 设置 → 界面主题」中选择「松间水墨」或「Gemini」。网页右上角和小程序底部都有「我的」。点选立即生效，浏览器与微信分别在本机保存。选择主题无需更改昵称。
+在「我的」页顶部直接点选「界面主题」，可在「松间水墨」「Gemini」「Claude」「Linear」「Supabase」五套主题间即时切换，不再经过二级设置面板。网页右上角和小程序底部都有「我的」，浏览器与微信分别在本机保存主题偏好，修改昵称或微信资料同样直接从「我的」页进入。
 
 <img src="docs/screenshots/score-settings.png" alt="两套主题预览" width="260" /> <img src="docs/screenshots/score-gemini.png" alt="Gemini 开桌" width="260" /> <img src="docs/screenshots/score-management.png" alt="逐局记录和牌局管理" width="260" />
 

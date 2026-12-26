@@ -19,10 +19,10 @@ try{
  await expect(q.locator('#account .nickname')).toHaveText('中文牌友');
  const second=await q.evaluate(async()=>fetch('/riichi/api/profile').then(r=>r.json()));
  if(first.id!==second.id)throw Error('Different accounts');
- await p.click('#settings');await p.click('#edit-profile');
+ await p.click('#edit-profile');
  await p.locator('#account-name-form input').fill('新的中文名字');await p.locator('#account-name-form button').click();
  await expect(p.locator('#account .nickname')).toHaveText('新的中文名字');
- await q.reload();await q.click('#account');await q.click('#settings');await q.click('#edit-profile');await expect(q.locator('#account-name-form input')).toHaveValue('新的中文名字');
+ await q.reload();await q.click('#account');await q.click('#edit-profile');await expect(q.locator('#account-name-form input')).toHaveValue('新的中文名字');
  const third=await browser.newContext();const z=await third.newPage();await z.goto(origin+'/riichi/');await z.locator('#me-tab').click();await z.locator('#account-name-form input').fill('新的中文名字');await z.locator('#account-name-form button').click();await expect(z.locator('#account .nickname')).toHaveText('新的中文名字');
  const renamed=await z.evaluate(async()=>fetch('/riichi/api/profile').then(r=>r.json()));if(renamed.id!==first.id)throw Error('Lost account after rename');
  console.log('PASS: independent browsers share Chinese username, rename retains ID and updates existing sessions');

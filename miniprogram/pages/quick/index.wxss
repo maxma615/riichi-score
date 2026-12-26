@@ -15,8 +15,8 @@
   font-size: 40rpx;
 }
 .lookup-mark {
-  color: var(--pine);
-  border: 1rpx solid var(--pine);
+  color: var(--accent);
+  border: 1rpx solid var(--accent);
   padding: 6rpx 10rpx;
   font-family: system-ui, "PingFang SC", sans-serif;
   font-size: 26rpx;
@@ -114,16 +114,16 @@
   padding: 12rpx 2rpx;
   border-radius: 18rpx;
   line-height: 1.2;
-  background: #ffffff;
+  background: var(--surface);
   border-right: 1rpx solid var(--line);
   border-bottom: 1rpx solid var(--line);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 .point-cell[disabled] {
-  color: #8e9188;
-  opacity: 1;
-  background: #ffffff;
+  color: var(--muted);
+  opacity: 0.45;
+  background: var(--surface);
 }
 .cell-main {
   font-size: 26rpx;
@@ -137,14 +137,14 @@
 }
 .axis-selected {
   background: var(--selected) !important;
-  color: var(--pine) !important;
+  color: var(--accent) !important;
 }
 .axis-tint {
   background: var(--selected);
 }
 .chosen {
   background: var(--pine) !important;
-  color: #ffffff !important;
+  color: var(--on-primary) !important;
 }
 .limit-heading {
   font-size: 29rpx;
@@ -183,7 +183,7 @@
 }
 .limit-selected {
   background: var(--selected);
-  color: var(--pine);
+  color: var(--accent);
 }
 .more-toggle {
   background: transparent;

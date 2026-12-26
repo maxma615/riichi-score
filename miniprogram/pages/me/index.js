@@ -5,9 +5,10 @@ const {
   localStamp,
   signed,
 } = require("../../utils/score-history");
-const { themedPage } = require("../../theme");
+const { THEMES, themedPage, saveTheme } = require("../../theme");
 themedPage(Page, wx, {
   data: {
+    themes: THEMES,
     month: "",
     stats: null,
     profile: null,
@@ -138,6 +139,13 @@ themedPage(Page, wx, {
     wx.setStorageSync("roomId", e.currentTarget.dataset.id);
     wx.setStorageSync("roomMode", "history");
     wx.switchTab({ url: "/pages/room/index" });
+  },
+  chooseTheme(e) {
+    try {
+      saveTheme(wx, this, e.currentTarget.dataset.theme);
+    } catch {
+      error(Error("主题保存失败，请检查设备存储空间"));
+    }
   },
   profile() {
     wx.navigateTo({ url: "/pages/profile/index" });

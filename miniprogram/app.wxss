@@ -1,18 +1,29 @@
 page {
   --ink: #1c302b;
-  --paper: #f6f3eb;
+  --paper: #f6f2e8;
   --surface: #fffef9;
-  --line: #dedbcf;
+  --line: #e1dcd0;
   --muted: #5f655d;
-  --fog: #f2f0e9;
+  --fog: #f1ede3;
   --pine: #205444;
+  --on-primary: #ffffff;
   --accent: #142e27;
-  --selected: #dfeae1;
-  --ring: #97ab9a;
+  --selected: #dfebe2;
+  --ring: #8ea998;
   --tint: #f8f4e9;
   --detail: #38463f;
   --highlight: #a83523;
-  --faint: #dedbcf66;
+  --positive: #13644b;
+  --negative: #b13628;
+  --pill-bg: #ffffffbd;
+  --faint: #e1dcd066;
+  --tile-bg: linear-gradient(135deg, #fffef9, #fcf3dd);
+  --tile-border: #c9b998;
+  --tile-ink: #243b31;
+  --tile-shadow: inset 0 -4rpx #e9d9b9, 0 4rpx #597967;
+  --tile-first-bg: #f9eade;
+  --tile-first-ink: var(--highlight);
+  --tile-first-shadow: inset 0 -4rpx #e5c3ac, 0 4rpx #a94731;
   background: var(--paper);
   color: var(--ink);
   font-family: system-ui, "PingFang SC", sans-serif;
@@ -25,53 +36,167 @@ page {
   box-sizing: border-box;
 }
 .page.gemini {
-  --ink: #1d283c;
-  --paper: #ffffff;
+  --ink: #1f1f1f;
+  --paper: #faf9f9;
   --surface: #ffffff;
-  --line: #dfe5ef;
-  --muted: #49576d;
-  --fog: #eff3f9;
-  --pine: #135ac2;
-  --accent: #144b9e;
-  --selected: #dbe8ff;
-  --ring: #a1bff1;
-  --tint: #eef4ff;
-  --detail: #37455e;
-  --highlight: #624fc2;
-  --faint: #dfe5ef80;
+  --line: #e4e4e7;
+  --muted: #444746;
+  --fog: #f2f0f0;
+  --pine: #9dd2ff;
+  --on-primary: #041e49;
+  --accent: #0b57d0;
+  --selected: #d3e3fd;
+  --ring: #99c0f8;
+  --tint: #eef6ff;
+  --detail: #444746;
+  --highlight: #0b57d0;
+  --positive: #0f764b;
+  --negative: #c5221f;
+  --pill-bg: #ffffffdd;
+  --faint: #e4e4e780;
+  --tile-bg: #ffffff;
+  --tile-border: #d2e3fc;
+  --tile-ink: #1f1f1f;
+  --tile-shadow: 0 4rpx #c2e2fd;
+  --tile-first-bg: #d3e3fd;
+  --tile-first-ink: #0b57d0;
+  --tile-first-shadow: none;
+}
+.page.claude {
+  --ink: #141413;
+  --paper: #faf9f5;
+  --surface: #ffffff;
+  --line: #e6dfd8;
+  --muted: #6c6a64;
+  --fog: #f2ede3;
+  --pine: #cc785c;
+  --on-primary: #ffffff;
+  --accent: #9c4b32;
+  --selected: #f6e4dc;
+  --ring: #d89a84;
+  --tint: #f5f0e8;
+  --detail: #5e5d59;
+  --highlight: #cc785c;
+  --positive: #287a52;
+  --negative: #c64545;
+  --pill-bg: #ffffffd6;
+  --faint: #e6dfd880;
+  --tile-bg: #faf9f5;
+  --tile-border: #dfd6cb;
+  --tile-ink: #252523;
+  --tile-shadow: 0 4rpx #d6cabd;
+  --tile-first-bg: #f6e4dc;
+  --tile-first-ink: #9c4b32;
+  --tile-first-shadow: 0 4rpx #d89a84;
+}
+.page.linear {
+  --ink: #f7f8f8;
+  --paper: #08090a;
+  --surface: #111214;
+  --line: #25272e;
+  --muted: #8a8f98;
+  --fog: #191a1f;
+  --pine: #5e6ad2;
+  --on-primary: #ffffff;
+  --accent: #9fa8ff;
+  --selected: #212442;
+  --ring: #5e6ad2;
+  --tint: #151722;
+  --detail: #a8aeb8;
+  --highlight: #9fa8ff;
+  --positive: #3dd68c;
+  --negative: #f26d6d;
+  --pill-bg: #1f2128;
+  --faint: #25272e;
+  --tile-bg: #181a20;
+  --tile-border: #313440;
+  --tile-ink: #e8eaef;
+  --tile-shadow: 0 4rpx #050507;
+  --tile-first-bg: #272b52;
+  --tile-first-ink: #b6beff;
+  --tile-first-shadow: 0 4rpx #424ba6;
+}
+.page.supabase {
+  --ink: #ededed;
+  --paper: #121212;
+  --surface: #1b1b1b;
+  --line: #2e2e2e;
+  --muted: #9a9a9a;
+  --fog: #242424;
+  --pine: #3ecf8e;
+  --on-primary: #0f1713;
+  --accent: #3ecf8e;
+  --selected: #153225;
+  --ring: #2a7b57;
+  --tint: #16221c;
+  --detail: #a6b0aa;
+  --highlight: #3ecf8e;
+  --positive: #3ecf8e;
+  --negative: #f46a6a;
+  --pill-bg: #262626;
+  --faint: #2e2e2e;
+  --tile-bg: #202422;
+  --tile-border: #344039;
+  --tile-ink: #e7f0eb;
+  --tile-shadow: 0 4rpx #0a0c0b;
+  --tile-first-bg: #173c2c;
+  --tile-first-ink: #4ade9a;
+  --tile-first-shadow: 0 4rpx #246b4c;
 }
 .gemini .heading,
 .gemini .title,
-.gemini .home-art .title {
+.gemini .home-art .title,
+.linear .heading,
+.linear .title,
+.linear .home-art .title,
+.supabase .heading,
+.supabase .title,
+.supabase .home-art .title {
   font-family: system-ui, "PingFang SC", sans-serif;
   font-weight: 600;
   letter-spacing: 0;
 }
 .gemini .mist,
-.gemini .seal {
+.gemini .seal,
+.claude .mist,
+.claude .seal,
+.linear .mist,
+.linear .seal,
+.supabase .mist,
+.supabase .seal {
   display: none;
 }
 .gemini .ink-panel {
-  background: linear-gradient(118deg, #e4f3ff, #f0eaff);
+  background: linear-gradient(125deg, #eef6ff, #f5f3ff 65%, #e4f1ff);
+}
+.claude .ink-panel {
+  background: linear-gradient(125deg, #f5f0e8, #f9efe6);
+}
+.linear .ink-panel {
+  background: linear-gradient(135deg, #171a29, #111216);
+}
+.supabase .ink-panel {
+  background: linear-gradient(135deg, #16251e, #191919);
+}
+.gemini .primary,
+.gemini button {
+  border-radius: 999rpx;
+}
+.gemini .card {
+  border-radius: 36rpx;
 }
 .gemini .place,
-.gemini .rank-number,
-.gemini .wind-tile {
-  background: #f4f7ff;
-  border-color: #ccdaf8;
-  color: var(--accent);
-  box-shadow:
-    inset 0 -4rpx #e0eaff,
-    0 4rpx #a1bff1;
+.gemini .rank-number {
+  border-radius: 50%;
+  border: 0;
+  box-shadow: none;
+  background: var(--fog);
 }
-.gemini .place.first,
-.gemini .ranking-row:first-child .rank-number,
-.gemini .east {
-  color: var(--highlight);
-  background: #eee9ff;
-  box-shadow:
-    inset 0 -4rpx #e4dfff,
-    0 4rpx #c8bbff;
+.linear .riichi-stick,
+.supabase .riichi-stick {
+  border-color: #464957;
+  box-shadow: 0 2rpx #050507;
+  background: radial-gradient(circle, #f26d6d 4rpx, #dfe2ec 5rpx);
 }
 .score,
 .game > text:last-child,
@@ -123,13 +248,13 @@ page {
 }
 .selected {
   background: var(--selected) !important;
-  color: var(--pine) !important;
+  color: var(--accent) !important;
   box-shadow: inset 0 0 0 2rpx var(--ring);
 }
 .primary {
   border-radius: 18rpx;
   background: var(--pine) !important;
-  color: #ffffff !important;
+  color: var(--on-primary) !important;
 }
 .label {
   color: var(--muted);
@@ -174,13 +299,13 @@ page {
 }
 .dealer {
   background: var(--selected);
-  border-color: var(--pine);
+  border-color: var(--ring);
 }
 .negative {
-  color: #b13628;
+  color: var(--negative);
 }
 .positive {
-  color: #13644b;
+  color: var(--positive);
 }
 .empty {
   padding: 36rpx 0;
@@ -549,7 +674,7 @@ input {
 }
 .plain {
   background: transparent;
-  color: var(--pine);
+  color: var(--accent);
   padding: 0;
   margin: 0;
   font-size: 26rpx;
@@ -586,13 +711,11 @@ input {
   flex-shrink: 0;
   width: 60rpx;
   height: 74rpx;
-  background: linear-gradient(135deg, var(--surface), #fcf3dd);
-  color: #243b31;
-  border: 1rpx solid #c9b998;
+  background: var(--tile-bg);
+  color: var(--tile-ink);
+  border: 1rpx solid var(--tile-border);
   border-radius: 9rpx;
-  box-shadow:
-    inset 0 -4rpx #e9d9b9,
-    0 4rpx #597967;
+  box-shadow: var(--tile-shadow);
   font:
     700 24rpx "Songti SC",
     STSong,
@@ -607,15 +730,13 @@ input {
   margin: 0 10rpx 6rpx 0;
 }
 .east {
-  color: var(--highlight);
+  color: var(--tile-first-ink);
 }
 .place.first,
 .ranking-row:first-child .rank-number {
-  background: #f9eade;
-  color: var(--highlight);
-  box-shadow:
-    inset 0 -4rpx #e5c3ac,
-    0 4rpx #a94731;
+  background: var(--tile-first-bg);
+  color: var(--tile-first-ink);
+  box-shadow: var(--tile-first-shadow);
 }
 .game > text:last-child {
   font-weight: 600;
@@ -629,7 +750,7 @@ input {
   border-radius: 4rpx;
   border: 1rpx solid #bdb299;
   box-shadow: 0 2rpx #d0c2a9;
-  background: radial-gradient(circle, var(--highlight) 4rpx, #fffaf0 5rpx);
+  background: radial-gradient(circle, var(--negative) 4rpx, #fffaf0 5rpx);
 }
 .overview,
 .round-status,

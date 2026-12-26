@@ -116,7 +116,7 @@
   margin: 0;
   padding: 0;
   font-size: 40rpx;
-  color: var(--pine);
+  color: var(--accent);
   background: transparent;
 }
 .order-seat button[disabled] {
@@ -154,7 +154,7 @@
 }
 .swap-seat .small {
   flex: none;
-  color: var(--pine);
+  color: var(--accent);
 }
 .order-hint {
   font-size: 26rpx;
@@ -163,12 +163,12 @@
 }
 .picked .order-number {
   background: var(--pine);
-  color: white;
+  color: var(--on-primary);
 }
 .order-seat.picked,
 .order-seat.dragging {
   background: var(--selected);
-  border-color: var(--pine);
+  border-color: var(--accent);
 }
 .order-seat.dragging {
   z-index: 3;
@@ -281,7 +281,7 @@
   border-radius: 16rpx;
 }
 .setup .selected {
-  box-shadow: inset 0 -6rpx var(--pine);
+  box-shadow: inset 0 -6rpx var(--accent);
 }
 .setup .selected .small {
   color: inherit;
@@ -304,7 +304,8 @@
   line-height: 1.8;
 }
 .seat button {
-  background: #fff;
+  background: var(--surface);
+  border: 1rpx solid var(--line);
   width: 100%;
 }
 
@@ -315,8 +316,8 @@
   margin-top: 24rpx;
   background: linear-gradient(
     transparent 49.5%,
-    #c4bda9 49.5%,
-    #c4bda9 50.5%,
+    var(--line) 49.5%,
+    var(--line) 50.5%,
     transparent 50.5%
   );
 }
@@ -342,12 +343,35 @@
 }
 
 .gemini .home-art {
-  background: linear-gradient(115deg, #e4f3ff, #f0eaff);
+  background: linear-gradient(125deg, #ffffff, #e8f3ff);
+  border: 1rpx solid var(--line);
 }
 .gemini .home-art image {
   width: 56%;
   left: 44%;
 }
 .gemini .home-art .title {
-  color: var(--accent);
+  color: var(--ink);
+  font-weight: 500;
+}
+.claude .home-art {
+  background: linear-gradient(125deg, #f5f0e8, #faf9f5);
+  border: 1rpx solid var(--line);
+}
+.claude .home-art .title {
+  color: #141413;
+}
+.linear .home-art {
+  background: linear-gradient(135deg, #171a29, #0c0d12);
+  border: 1rpx solid var(--line);
+}
+.linear .home-art .title {
+  color: #f7f8f8;
+}
+.supabase .home-art {
+  background: linear-gradient(135deg, #16251e, #151515);
+  border: 1rpx solid var(--line);
+}
+.supabase .home-art .title {
+  color: #ededed;
 }

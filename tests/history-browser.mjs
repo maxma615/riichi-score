@@ -108,10 +108,13 @@ try {
       await expect(p.locator(".more")).toContainText("还剩 8 场");
       await p.click(".more");
       await expect(entries).toHaveCount(24);
-      await p.click("#settings");
+      await expect(p.locator("#settings")).toHaveCount(0);
+      for (const theme of ["gemini", "claude", "linear", "supabase"]) {
+        await p.click(`[data-set-theme="${theme}"]`);
+        await expect(p.locator("html")).toHaveAttribute("data-theme", theme);
+      }
       await p.click('[data-set-theme="gemini"]');
       await expect(p.locator("html")).toHaveAttribute("data-theme", "gemini");
-      await p.click("#close-modal");
       await expect(p.locator("#search")).toHaveValue("甲 丙");
       await expect(entries).toHaveCount(24);
       await entries.last().scrollIntoViewIfNeeded();
@@ -149,11 +152,12 @@ try {
       await p.reload();
       await expect(p.locator("html")).toHaveAttribute("data-theme", "gemini");
       await p.click("#account");
-      await p.click("#settings");
       await expect(p.locator('[data-set-theme="gemini"]')).toHaveAttribute(
         "aria-pressed",
         "true",
       );
+      await p.click('[data-set-theme="linear"]');
+      await expect(p.locator("html")).toHaveAttribute("data-theme", "linear");
       await p.click('[data-set-theme="ink"]');
       await expect(p.locator("html")).toHaveAttribute("data-theme", "ink");
       assert.deepEqual(errors, []);
