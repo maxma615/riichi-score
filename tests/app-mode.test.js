@@ -40,6 +40,9 @@ test("APP_MODE=score 退役联机页面与 API，记分健康仍可用", async (
       assert.equal(data.toString("ascii", 8, 12), "WEBP");
     }
 
+    for (const path of ["/theme.js", "/art/gemini-tiles.svg"]) {
+      assert.equal((await fetch(base + "/riichi" + path)).status, 200);
+    }
     for (const path of ["/riichi/online/", "/riichi/online/client.js"]) {
       const res = await fetch(base + path);
       assert.equal(res.status, 410, path);
@@ -83,6 +86,9 @@ test("APP_MODE=online 根路径跳到联机大厅", async () => {
 
     const lobby = await fetch(base + "/online/");
     assert.equal(lobby.status, 200);
+    for (const path of ["/theme.js", "/art/gemini-tiles.svg"]) {
+      assert.equal((await fetch(base + path)).status, 404);
+    }
     for (const name of ["sparrow", "mist"]) {
       assert.equal((await fetch(base + "/art/" + name + ".webp")).status, 404);
     }

@@ -1,4 +1,4 @@
-<view class="page quick-page">
+<view class="page {{theme}} quick-page">
   <view class="card lookup-card">
     <view class="lookup-heading"><view class="heading">符番速查</view><button bindtap="yaku">查役种</button></view>
     <view class="quick-context">

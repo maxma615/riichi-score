@@ -1,38 +1,40 @@
 .overview {
-  background: #f8f4e9;
+  background: var(--tint);
   border: 0;
-  color: #142e27;
+  color: var(--accent);
 }
 .overview button {
   background: #ffffffaa;
   margin: 0;
-  color: #142e27;
+  color: var(--accent);
   padding: 0 24rpx;
   border-radius: 48rpx;
 }
 .metrics {
   margin: 22rpx 0 6rpx;
   text-align: center;
-  color: #38463f;
-  font-size: 23rpx;
+  color: var(--detail);
+  font-size: 25rpx;
 }
 .metrics > view > view {
   white-space: nowrap;
-  color: #142e27;
+  color: var(--accent);
   font-weight: 600;
   font-size: 30rpx;
   margin-top: 6rpx;
 }
 .metrics > view > .net {
   font:
-    550 44rpx system-ui,
+    600 44rpx "Avenir Next",
+    "Helvetica Neue",
+    Arial,
     sans-serif;
 }
 .peers {
   padding: 8rpx 24rpx;
 }
 .peers .plain {
-  color: #1c302b;
+  color: var(--ink);
   max-width: 100%;
 }
 .filters {
@@ -50,16 +52,16 @@
 }
 .date-label {
   font-size: 26rpx;
-  background: #f2f0e9;
-  color: #525d52;
+  background: var(--fog);
+  color: var(--muted);
   padding: 10rpx 18rpx;
   border-radius: 12rpx;
   margin-top: 18rpx;
 }
 .group-result {
   padding: 18rpx 20rpx;
-  color: #205444;
-  background: #dfeae1;
+  color: var(--pine);
+  background: var(--selected);
   border-radius: 18rpx;
   font-size: 26rpx;
 }

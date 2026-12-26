@@ -10,10 +10,10 @@
   margin: 0;
   padding: 16rpx 0;
   border: 0;
-  border-bottom: 1rpx solid #dedbcf66;
+  border-bottom: 1rpx solid var(--faint);
   border-radius: 0;
   background: transparent;
-  color: #1c302b;
+  color: var(--ink);
   text-align: left;
   line-height: 1.4;
 }
@@ -33,16 +33,16 @@
   font-weight: 500;
 }
 .rule-note {
-  font-size: 22rpx;
-  color: #5f655d;
+  font-size: 24rpx;
+  color: var(--muted);
 }
 .rule-switch {
   display: flex;
   align-items: center;
   gap: 16rpx;
   flex-shrink: 0;
-  font-size: 22rpx;
-  color: #5f655d;
+  font-size: 24rpx;
+  color: var(--muted);
 }
 .switch-track {
   position: relative;
@@ -64,10 +64,10 @@
   transition: transform 160ms ease;
 }
 .is-on .rule-switch {
-  color: #205444;
+  color: var(--pine);
 }
 .is-on .switch-track {
-  background: #205444;
+  background: var(--pine);
 }
 .is-on .switch-knob {
   transform: translateX(28rpx);
@@ -102,7 +102,7 @@
   align-items: center;
   gap: 20rpx;
   padding: 24rpx 0;
-  border-bottom: 1rpx solid #dedbcf66;
+  border-bottom: 1rpx solid var(--faint);
 }
 .ranking-row > text:nth-child(2) {
   flex: 1;
@@ -113,9 +113,11 @@
 }
 .rank-number {
   font:
-    550 44rpx system-ui,
+    600 44rpx "Avenir Next",
+    "Helvetica Neue",
+    Arial,
     sans-serif;
-  color: #205444;
+  color: var(--pine);
 }
 .ranking-row:first-child {
   background: linear-gradient(90deg, #20544414, transparent);
@@ -127,14 +129,15 @@
   margin-top: 30rpx;
 }
 .room-management .delete-button {
-  color: #b13628;
-  background: transparent;
+  color: #fff;
+  background: #b13226;
+  font-weight: 600;
 }
 .sort-overlay .order-seat {
   position: relative;
   min-height: 140rpx;
   box-sizing: border-box;
-  border: 1rpx solid #dedbcf;
+  border: 1rpx solid var(--line);
   background: #ffffff;
   border-radius: 10rpx;
   padding: 16rpx;
@@ -143,8 +146,8 @@
 }
 .sort-overlay .dragging {
   z-index: 3;
-  background: #dfeae1;
-  border-color: #205444;
+  background: var(--selected);
+  border-color: var(--pine);
   box-shadow: 0 16rpx 30rpx #1c302b33;
   transition: none;
 }
@@ -163,7 +166,7 @@
   opacity: 0.65;
 }
 .drag-handle view {
-  font-size: 22rpx;
+  font-size: 24rpx;
   margin-top: 10rpx;
 }
 .home-art {
@@ -199,7 +202,7 @@
 .seal {
   width: 30rpx;
   text-align: center;
-  background: #a83523;
+  background: var(--highlight);
   color: #fff9e8;
   font:
     600 18rpx/1.18 "Songti SC",
@@ -209,7 +212,7 @@
   transform: rotate(-3deg);
   padding: 5rpx 0;
   box-shadow:
-    inset 0 0 0 2rpx #a83523,
+    inset 0 0 0 2rpx var(--highlight),
     inset 0 0 0 3rpx #fff0d2;
 }
 .winds {
@@ -225,7 +228,7 @@
   border-radius: 16rpx;
 }
 .setup .selected {
-  box-shadow: inset 0 -6rpx #42735f;
+  box-shadow: inset 0 -6rpx var(--pine);
 }
 .setup .selected .small {
   color: inherit;
@@ -244,16 +247,14 @@
 .hand-detail {
   padding: 24rpx;
   border-radius: 24rpx;
-  background: #f2f0e9;
+  background: var(--fog);
   line-height: 1.8;
 }
 .seat button {
   background: #fff;
   width: 100%;
 }
-.room-management {
-  background: transparent;
-}
+
 .path {
   display: flex;
   overflow-x: auto;
@@ -285,4 +286,15 @@
 }
 .path + .small {
   margin: 12rpx 0 36rpx;
+}
+
+.gemini .home-art {
+  background: linear-gradient(115deg, #e4f3ff, #f0eaff);
+}
+.gemini .home-art image {
+  width: 56%;
+  left: 44%;
+}
+.gemini .home-art .title {
+  color: var(--accent);
 }

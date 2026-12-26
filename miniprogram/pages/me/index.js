@@ -5,7 +5,8 @@ const {
   localStamp,
   signed,
 } = require("../../utils/score-history");
-Page({
+const { themedPage } = require("../../theme");
+themedPage(Page, wx, {
   data: {
     month: "",
     stats: null,

@@ -1,5 +1,6 @@
 const { calculateFu } = require("../../utils/fu");
-Page({
+const { themedPage } = require("../../theme");
+themedPage(Page, wx, {
   data: {
     form: {
       closed: true,

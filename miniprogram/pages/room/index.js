@@ -8,7 +8,8 @@ const { api, nonce, avatar, error, apiBase } = require("../../utils/api");
 const { parseInvite } = require("../../utils/invite");
 const { roundStatus } = require("../../utils/settlement-view");
 const winds = ["东", "南", "西", "北"];
-Page({
+const { themedPage } = require("../../theme");
+themedPage(Page, wx, {
   data: {
     room: null,
     players: 4,

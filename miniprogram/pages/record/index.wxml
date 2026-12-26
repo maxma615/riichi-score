@@ -1,4 +1,4 @@
-<view class="page">
+<view class="page {{theme}}">
 <view class="title">记一局</view>
 <view class="card">
 <view class="record-status ink-panel"><image class="mist" src="/art/mist.jpg" mode="scaleToFill" aria-hidden="true"/>

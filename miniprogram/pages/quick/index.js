@@ -1,5 +1,6 @@
 const { lookup } = require("../../utils/lookup");
-Page({
+const { themedPage } = require("../../theme");
+themedPage(Page, wx, {
   data: {
     quick: {
       fu: 30,

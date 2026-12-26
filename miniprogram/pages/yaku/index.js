@@ -1,5 +1,6 @@
 const { searchYaku } = require("../../utils/yaku");
-Page({
+const { themedPage } = require("../../theme");
+themedPage(Page, wx, {
   data: {
     query: "",
     group: "全部",

@@ -101,6 +101,12 @@ try {
       await expect(p.locator("#group-result")).toContainText("已结算 24 场");
       await p.click(".more");
       await expect(entries).toHaveCount(24);
+      await p.click("#settings");
+      await p.click('[data-set-theme="gemini"]');
+      await expect(p.locator("html")).toHaveAttribute("data-theme", "gemini");
+      await p.click("#close-modal");
+      await expect(p.locator("#search")).toHaveValue("甲 丙");
+      await expect(entries).toHaveCount(24);
       await entries.last().scrollIntoViewIfNeeded();
       const y = await p.evaluate(() => window.scrollY);
       await entries.last().click();
@@ -126,6 +132,23 @@ try {
       await expect(p.locator("#hand-5[open]")).toContainText(
         "有立直玩家未勾选听牌",
       );
+      await expect(p.locator("#delete-room")).toHaveCSS(
+        "background-color",
+        "rgb(177, 50, 38)",
+      );
+      await p.click("#delete-room");
+      await expect(p.locator("#confirm-delete")).toBeVisible();
+      await p.click("#close-modal");
+      await p.reload();
+      await expect(p.locator("html")).toHaveAttribute("data-theme", "gemini");
+      await p.click("#account");
+      await p.click("#settings");
+      await expect(p.locator('[data-set-theme="gemini"]')).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await p.click('[data-set-theme="ink"]');
+      await expect(p.locator("html")).toHaveAttribute("data-theme", "ink");
       assert.deepEqual(errors, []);
       console.log(
         engine.name() + " 24 桌跨月筛选、旧桌回看、走势定位和返回位置通过",

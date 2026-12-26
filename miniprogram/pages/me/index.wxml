@@ -1,7 +1,7 @@
-<view class="page">
+<view class="page {{theme}}">
   <view class="between">
     <view class="title">我的战绩</view>
-    <button class="plain" bindtap="profile">编辑资料</button>
+    <button class="plain" bindtap="profile">设置</button>
   </view>
   <view class="overview card ink-panel"><image class="mist" src="/art/mist.jpg" mode="scaleToFill" aria-hidden="true"/>
     <view class="between">

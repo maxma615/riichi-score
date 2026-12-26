@@ -266,6 +266,8 @@ export function createApp({
         "/online/": ["public/online/index.html", "text/html"],
         "/online/client.js": ["public/online/client.js", "text/javascript"],
         "/online/client.css": ["public/online/client.css", "text/css"],
+        "/theme.js": ["public/theme.js", "text/javascript"],
+        "/art/gemini-tiles.svg": ["public/art/gemini-tiles.svg", "image/svg+xml"],
         "/app.js": ["public/app.js", "text/javascript"],
         "/account-name.js": ["public/account-name.js", "text/javascript"],
         "/style.css": ["public/style.css", "text/css"],
@@ -285,6 +287,8 @@ export function createApp({
       }
       if (!scorePagesEnabled) {
         delete files["/"];
+        delete files["/theme.js"];
+        delete files["/art/gemini-tiles.svg"];
         delete files["/app.js"];
         delete files["/account-name.js"];
         delete files["/style.css"];

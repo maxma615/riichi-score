@@ -1,1 +1,25 @@
-<view class="page"><view class="title">头像与昵称</view><view class="card"><button open-type="chooseAvatar" bindchooseavatar="choose"><image wx:if="{{avatar}}" class="avatar" src="{{avatar}}"/><text wx:else>选择微信头像</text></button><view class="label">昵称</view><input type="nickname" maxlength="24" value="{{name}}" bindinput="name" bindblur="name" placeholder="填写昵称"/><button class="primary" bindtap="save" loading="{{saving}}" disabled="{{saving}}">保存</button></view></view>
+<view class="page {{theme}}">
+  <view class="card">
+    <view class="heading">界面主题</view>
+    <view class="theme-options">
+      <button class="theme-option {{theme==='ink'?'selected':''}}" data-theme="ink" bindtap="chooseTheme" aria-pressed="{{theme==='ink'}}">
+        <image src="/art/sparrow.jpg" mode="aspectFill" aria-hidden="true"/>
+        <view class="between">松间水墨<text wx:if="{{theme==='ink'}}">✓</text></view>
+        <view class="small">宣纸 · 松绿</view>
+      </button>
+      <button class="theme-option {{theme==='gemini'?'selected':''}}" data-theme="gemini" bindtap="chooseTheme" aria-pressed="{{theme==='gemini'}}">
+        <image class="blue-art" src="/art/gemini-tiles.png" mode="aspectFit" aria-hidden="true"/>
+        <view class="between">Gemini<text wx:if="{{theme==='gemini'}}">✓</text></view>
+        <view class="small">月白 · 蓝紫</view>
+      </button>
+    </view>
+    <view class="small">选中后立即生效，保存在本机微信中。</view>
+  </view>
+  <view class="card">
+    <view class="heading">头像与昵称</view>
+    <button open-type="chooseAvatar" bindchooseavatar="choose"><image wx:if="{{avatar}}" class="avatar" src="{{avatar}}"/><text wx:else>选择微信头像</text></button>
+    <view class="label">昵称</view>
+    <input type="nickname" maxlength="24" value="{{name}}" bindinput="name" bindblur="name" placeholder="填写昵称"/>
+    <button class="primary" bindtap="save" loading="{{saving}}" disabled="{{saving}}">保存资料</button>
+  </view>
+</view>

@@ -1,6 +1,6 @@
-<view class="page">
+<view class="page {{theme}}">
 <view wx:if="{{!room&&!invite}}" class="home-art">
-<image src="/art/sparrow.jpg" mode="aspectFill" aria-hidden="true"/>
+<image src="{{theme==='gemini'?'/art/gemini-tiles.png':'/art/sparrow.jpg'}}" mode="{{theme==='gemini'?'aspectFit':'aspectFill'}}" aria-hidden="true"/>
 <view class="title">日麻记分<view class="seal"><view>立</view><view>直</view></view></view>
 <view class="winds">
 <text class="wind-tile east">東</text><text class="wind-tile">南</text><text class="wind-tile">西</text><text wx:if="{{players===4}}" class="wind-tile">北</text>

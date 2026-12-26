@@ -1,7 +1,8 @@
 const { api, nonce, error } = require("../../utils/api");
 const { roundStatus, settlementView } = require("../../utils/settlement-view");
 const { FU, points } = require("../../utils/scoring");
-Page({
+const { themedPage } = require("../../theme");
+themedPage(Page, wx, {
   data: {
     room: null,
     kind: "win",
