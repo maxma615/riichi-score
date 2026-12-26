@@ -269,10 +269,8 @@ export function createApp({
         "/app.js": ["public/app.js", "text/javascript"],
         "/account-name.js": ["public/account-name.js", "text/javascript"],
         "/style.css": ["public/style.css", "text/css"],
-        "/art/ink-landscape.svg": [
-          "public/art/ink-landscape.svg",
-          "image/svg+xml",
-        ],
+        "/art/sparrow.webp": ["public/art/sparrow.webp", "image/webp"],
+        "/art/mist.webp": ["public/art/mist.webp", "image/webp"],
         "/score-history.js": ["src/score-history.js", "text/javascript"],
         "/scoring.js": ["src/scoring.js", "text/javascript"],
         "/settlement-view.js": ["src/settlement-view.js", "text/javascript"],
@@ -290,7 +288,8 @@ export function createApp({
         delete files["/app.js"];
         delete files["/account-name.js"];
         delete files["/style.css"];
-        delete files["/art/ink-landscape.svg"];
+        delete files["/art/sparrow.webp"];
+        delete files["/art/mist.webp"];
         delete files["/score-history.js"];
         delete files["/scoring.js"];
         delete files["/settlement-view.js"];
@@ -300,7 +299,7 @@ export function createApp({
       }
       if (!files[url.pathname]) throw new HttpError(404, "页面不存在");
       const [file, type] = files[url.pathname];
-      res.writeHead(200, { "Content-Type": `${type}; charset=utf-8` });
+      res.writeHead(200, { "Content-Type": type.startsWith("image/") ? type : `${type}; charset=utf-8` });
       const content = readFileSync(path.join(root, file));
       res.end(
         type === "text/html"

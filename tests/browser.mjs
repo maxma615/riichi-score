@@ -57,6 +57,10 @@ for (const engine of [chromium, webkit])
         await page.locator('[data-entry-key="kiriage"]').click();
         await page.locator('[data-entry-key="kazoe"]').click();
         await expect(page.locator("#room")).toBeVisible();
+        await page.locator('[data-entry-key="players"][data-entry-value="3"]').click();
+        await expect(page.locator(".winds .wind-tile")).toHaveText(["東","南","西"]);
+        await page.locator('[data-entry-key="players"][data-entry-value="4"]').click();
+        await expect(page.locator(".winds .wind-tile")).toHaveText(["東","南","西","北"]);
         await expect(page.locator("#quick")).not.toBeVisible();
         assert.equal(
           await page.locator(".bottom-nav button").first().getAttribute("id"),
@@ -408,6 +412,8 @@ for (const engine of [chromium, webkit])
           page.getByRole("heading", { name: /东2局/ }),
         ).toBeVisible();
         await expect(page.locator(".seat").nth(1)).toContainText("29,000");
+        await expect(page.locator(".score-grid .dealer .wind-tile")).toHaveText("東");
+        await expect(page.locator(".score-grid .wind-tile")).toHaveText(["北","東","南","西"]);
         await other.reload();
         await expect(other.locator(".seat").nth(1)).toContainText("29,000");
         await page.getByRole("button", { name: "记一局", exact: true }).click();

@@ -228,6 +228,9 @@ function renderYaku() {
 }
 const roundLabel = (hand, n) =>
   `${["东", "南", "西", "北"][Math.floor(hand / n) % 4]}${(hand % n) + 1}局${hand >= n * 4 ? `（第${Math.floor(hand / (n * 4)) + 1}场）` : ""}`;
+function windTile(wind) {
+  return `<span class="wind-tile${wind === "東" ? " east" : ""}">${wind}</span>`;
+}
 const seatName = (s) => room?.members[s]?.name ?? `座位 ${s + 1}`;
 function modal(html) {
   delete $("#modal").dataset.stale;
@@ -252,7 +255,8 @@ function renderRoom() {
     const choices = (key, values) =>
       `<div class="choice-row entry-choices">${values.map(([value, label]) => `<button type="button" data-entry-key="${key}" data-entry-value="${value}" class="${entryOptions[key] === value ? "selected" : ""}" aria-pressed="${entryOptions[key] === value}">${label}</button>`).join("")}</div>`;
     $("#room").innerHTML = `<div class="welcome">
-        <h1><span class="greeting">你好，${esc(user?.name || "牌友")}</span>${join ? "加入朋友的牌桌" : "今天怎么打？"}</h1>
+        <h1>${join ? "加入牌桌" : "日麻记分"}<span class="seal" aria-hidden="true">立直</span></h1>
+        ${join ? "" : `<div class="winds" aria-label="${entryOptions.players}人桌座风">${Array.from("東南西北").slice(0, entryOptions.players).map(windTile).join("")}</div>`}
       </div>
       <div class="card setup"><form id="entry"><label ${user && !join ? "hidden" : ""}>我的昵称<input id="name" placeholder="输入你的昵称" autocomplete="username" maxlength="24" required value="${esc(user?.name ?? nameDraft)}" ${user ? "readonly" : ""}></label>${
         join
@@ -367,8 +371,8 @@ function renderRoom() {
           ? `<div class="final-ranking">${ranking.map((r, i) => `<div class="ranking-row"><span class="rank-number">${i + 1}</span><b>${esc(r.name)}${r.seat === room.mySeat ? '<span class="badge">你</span>' : ""}</b><span>${r.score.toLocaleString()}<small>总点数</small></span><strong class="${r.net >= 0 ? "positive" : "negative"}">${r.net > 0 ? "+" : ""}${r.net.toLocaleString()}<small>净点数</small></strong></div>`).join("")}</div><button id="rematch" class="primary rematch-button" data-submit>${room.nextRoomId ? "进入下一场牌桌" : "原班人马再开一场"}</button>${room.pot ? `<p>未领取供托 ${room.pot} 根</p>` : ""}`
           : `
       <div class="round-status"><strong>${room.honba}<small> 本场</small></strong><div><b>${esc(status.label)}</b><span>${room.dealerSelected === false ? "待选择起庄玩家" : "庄家 · " + esc(status.dealerName)}</span></div></div>
-      <p class="muted">供托 ${room.pot} 根 · ${room.rules.kiriage ? "切上满贯" : "不切上满贯"} · ${room.rules.kazoe ? "累计役满" : "13番起三倍满"}</p>
-      <div class="score-grid">${room.scores.map((score, seat) => `<div class="seat ${room.dealerSelected !== false && room.dealer === seat ? "dealer" : ""}"><p>${esc(seatName(seat))}${room.dealerSelected !== false && room.dealer === seat ? '<span class="badge">庄</span>' : ""}${seat === room.mySeat ? " · 你" : ""}</p><strong>${score.toLocaleString()}</strong><span class="${score >= room.rules.start ? "positive" : "negative"}">${score >= room.rules.start ? "+" : ""}${(score - room.rules.start).toLocaleString()}</span>${settingUp ? (!room.members[seat] ? `<button data-add="${seat}">填写玩家</button>` : seat !== room.mySeat ? `<button class="quiet-button" data-remove="${seat}">更换玩家</button>` : "") : ""}</div>`).join("")}</div>
+      <p class="muted"><span class="riichi-stick" aria-hidden="true"></span>供托 ${room.pot} 根 · ${room.rules.kiriage ? "切上满贯" : "不切上满贯"} · ${room.rules.kazoe ? "累计役满" : "13番起三倍满"}</p>
+      <div class="score-grid">${room.scores.map((score, seat) => `<div class="seat ${room.dealerSelected !== false && room.dealer === seat ? "dealer" : ""}"><p>${room.dealerSelected === false ? "" : windTile("東南西北"[(seat - room.dealer + n) % n])}${esc(seatName(seat))}${room.dealerSelected !== false && room.dealer === seat ? '<span class="badge">庄</span>' : ""}${seat === room.mySeat ? " · 你" : ""}</p><strong>${score.toLocaleString()}</strong><span class="${score >= room.rules.start ? "positive" : "negative"}">${score >= room.rules.start ? "+" : ""}${(score - room.rules.start).toLocaleString()}</span>${settingUp ? (!room.members[seat] ? `<button data-add="${seat}">填写玩家</button>` : seat !== room.mySeat ? `<button class="quiet-button" data-remove="${seat}">更换玩家</button>` : "") : ""}</div>`).join("")}</div>
       ${settingUp ? `<div class="pre-game"><div class="choice-row"><button data-length="1" aria-pressed="${room.rules.rounds === 1}" class="${room.rules.rounds === 1 ? "selected" : ""}">东风场</button><button data-length="2" aria-pressed="${room.rules.rounds === 2}" class="${room.rules.rounds === 2 ? "selected" : ""}">半庄 · 东南场</button></div><div class="actions"><button id="sort-seats">拖动调整顺序</button></div></div>` : ""}
       <div class="actions"><button id="record" class="primary">记一局</button><button id="finish">结束牌局</button></div>`
       }
@@ -708,7 +712,7 @@ function openRecord() {
   recordKind = "win";
   modal({
     title: `${roundLabel(room.hand, room.rules.players)} · 记一局`,
-    body: `<div class="record-status"><b>${room.honba} 本场</b><span>${esc(roundStatus(room).label)} · 庄家 ${esc(roundStatus(room).dealerName)}</span></div><form id="record-form"><div class="choice-row result-types"><button type="button" data-result="win">和牌</button><button type="button" data-result="draw">荒牌流局</button><button type="button" data-result="abort">途中流局</button><button type="button" data-result="chombo">诈胡</button></div><div id="record-fields"></div><div id="riichi-field" class="divider"><p class="muted">本局立直 · 每人1000点</p><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-riichi-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div></div><div id="preview"></div><div class="actions"><button class="primary" data-submit>确认记分</button></div></form>`,
+    body: `<div class="record-status"><b>${room.honba} 本场</b><span>${esc(roundStatus(room).label)} · 庄家 ${esc(roundStatus(room).dealerName)}</span></div><form id="record-form"><div class="choice-row result-types"><button type="button" data-result="win">和牌</button><button type="button" data-result="draw">荒牌流局</button><button type="button" data-result="abort">途中流局</button><button type="button" data-result="chombo">诈胡</button></div><div id="record-fields"></div><div id="riichi-field" class="divider"><p class="muted"><span class="riichi-stick" aria-hidden="true"></span>本局立直 · 每人1000点</p><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-riichi-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div></div><div id="preview"></div><div class="actions"><button class="primary" data-submit>确认记分</button></div></form>`,
   });
   document.querySelectorAll("[data-result]").forEach(
     (b) =>
@@ -1178,7 +1182,7 @@ async function renderMe(cachedGames) {
   const me = $("#me");
   if (!user) {
     me.innerHTML =
-      '<div class="welcome login-intro"><h1 class="greeting">我的战绩</h1><p>登录后查看过去的牌桌和每月收支。</p></div><div id="login"></div>';
+      '<div class="welcome login-intro"><h1 class="ledger-title">我的战绩</h1><p>登录后查看过去的牌桌和每月收支。</p></div><div id="login"></div>';
     mountAccountName($("#login"), { api, changed: accountNameChanged });
     return;
   }
@@ -1192,7 +1196,7 @@ async function renderMe(cachedGames) {
   const label = filters.month === currentMonth() ? "本月" : "该月";
   const peer = (title, item) =>
     `<div><small>${title}</small><p>${item ? esc(item.name) + ' <b class="' + tone(item.net) + '">' + signed(item.net) + "</b>" : "暂无"}</p></div>`;
-  me.innerHTML = `<div class="between page-heading"><h1 class="greeting">我的战绩</h1><button id="edit-profile">编辑昵称</button></div>
+  me.innerHTML = `<div class="between page-heading"><h1 class="ledger-title">我的战绩</h1><button id="edit-profile">编辑昵称</button></div>
     <div class="review-grid"><aside>
     <div class="card overview">
       <div class="month-counter"><button data-step="-1" aria-label="上个月">‹</button><button id="stats-month" aria-label="选择月份">${y} 年 ${Number(m)} 月 ⌄</button><button data-step="1" aria-label="下个月" ${filters.month >= currentMonth() ? "disabled" : ""}>›</button></div>
@@ -1208,7 +1212,7 @@ async function renderMe(cachedGames) {
     <section class="card game-history">
       <div class="between"><h2>对局历史记录</h2><button class="text-button" id="scope"></button></div>
       ${games.some((g) => g.reviewCount) ? `<button id="review" class="warning" data-status="review">立直与听牌不一致 · 查看全部 ${games.filter((g) => g.reviewCount).length} 桌待核对记录</button>` : ""}
-      <div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="搜索牌友" placeholder="搜索牌友，多人用空格分隔" value="${esc(filters.query)}"></div>
+      <div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="搜索牌友" placeholder="搜牌友，多人用空格分隔" value="${esc(filters.query)}"></div>
       <div class="filters"><div class="choice-row">${[
         [0, "全部"],
         [3, "三麻"],

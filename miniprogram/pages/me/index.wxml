@@ -1,9 +1,9 @@
 <view class="page">
   <view class="between">
-    <view class="title spectrum">我的战绩</view>
+    <view class="title">我的战绩</view>
     <button class="plain" bindtap="profile">编辑资料</button>
   </view>
-  <view class="card overview">
+  <view class="overview card ink-panel"><image class="mist" src="/art/mist.jpg" mode="scaleToFill" aria-hidden="true"/>
     <view class="between">
       <button bindtap="month" data-step="-1" aria-label="上个月">‹</button>
       <button bindtap="picker">{{month}} ⌄</button>
@@ -37,7 +37,7 @@
   <view class="card">
     <view class="between"><view class="heading">对局历史记录</view><button class="plain" data-key="all" bindtap="filter">{{all?'仅看所选月':'全部月份'}}</button></view>
     <button wx:if="{{reviewTables}}" data-key="review" class="{{status==='review'?'selected':'negative'}}" bindtap="filter">立直与听牌不一致 · 查看全部 {{reviewTables}} 桌待核对记录</button>
-    <input value="{{query}}" placeholder="搜索牌友，多人用空格分隔" bindinput="search"/>
+    <input value="{{query}}" placeholder="搜牌友，多人用空格分隔" bindinput="search"/>
     <view class="filters">
       <button data-key="players" data-value="0" bindtap="filter" class="{{players===0?'selected':''}}">全部</button>
       <button data-key="players" data-value="3" bindtap="filter" class="{{players===3?'selected':''}}">三麻</button>

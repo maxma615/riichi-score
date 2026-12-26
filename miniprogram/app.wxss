@@ -1,6 +1,6 @@
 page {
-  background: #ffffff;
-  color: #202124;
+  background: #f6f3eb;
+  color: #1c302b;
   font-family: system-ui, "PingFang SC", sans-serif;
   font-size: 28rpx;
 }
@@ -10,14 +10,14 @@ page {
 .title {
   font-family: system-ui, "PingFang SC", sans-serif;
   font-size: 48rpx;
-  color: #202124;
+  color: #1c302b;
   margin: 14rpx 0 32rpx;
   letter-spacing: 6rpx;
 }
 .card {
-  background: #ffffff;
-  border: 1rpx solid #e1e5ec;
-  border-radius: 40rpx;
+  background: #fffef9;
+  border: 1rpx solid #dedbcf;
+  border-radius: 24rpx;
   padding: 30rpx;
   margin-bottom: 24rpx;
 }
@@ -39,24 +39,24 @@ page {
   min-width: 92rpx;
   min-height: 88rpx;
   padding: 0 18rpx;
-  background: #f0f4f9;
-  border: 1rpx solid #e6ebf2;
-  border-radius: 44rpx;
+  background: #f2f0e9;
+  border: 1rpx solid #e0dbce;
+  border-radius: 16rpx;
   margin: 6rpx;
   box-sizing: border-box;
 }
 .selected {
-  background: #d3e3fd !important;
-  color: #0b57d0 !important;
-  border-color: transparent;
+  background: #dfeae1 !important;
+  color: #205444 !important;
+  box-shadow: inset 0 0 0 2rpx #97ab9a;
 }
 .primary {
-  border-radius: 56rpx;
-  background: #0b57d0 !important;
+  border-radius: 18rpx;
+  background: #205444 !important;
   color: #ffffff !important;
 }
 .label {
-  color: #535963;
+  color: #5f655d;
   margin: 20rpx 0 10rpx;
 }
 .score {
@@ -65,9 +65,9 @@ page {
   font-variant-numeric: tabular-nums;
 }
 .result {
-  background: linear-gradient(115deg, #e5f3ff, #e3ecff 54%, #f2eaff);
-  color: #132e54;
-  border-radius: 32rpx;
+  background: #f8f4e9;
+  color: #142e27;
+  border-radius: 18rpx;
   padding: 24rpx;
   margin: 16rpx 0 24rpx;
 }
@@ -75,54 +75,54 @@ page {
   display: flex;
   justify-content: space-between;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #e6ebf260;
+  border-bottom: 1rpx solid #e0dbce60;
   gap: 16rpx;
 }
 .small {
   font-size: 24rpx;
-  color: #535963;
+  color: #5f655d;
   line-height: 1.7;
 }
 .avatar {
   width: 88rpx;
   height: 88rpx;
   border-radius: 50%;
-  background: #ccdafa;
+  background: #e3dcc8;
 }
 .seat {
   border-radius: 24rpx;
   width: calc(50% - 6rpx);
   box-sizing: border-box;
-  background: #f0f4f9;
-  border: 1rpx solid #e6ebf2;
+  background: #f2f0e9;
+  border: 1rpx solid #e0dbce;
   padding: 20rpx;
 }
 .dealer {
-  background: #d3e3fd;
-  border-color: #0b57d0;
+  background: #dfeae1;
+  border-color: #205444;
 }
 .negative {
-  color: #b3261e;
+  color: #b13628;
 }
 .positive {
-  color: #167050;
+  color: #13644b;
 }
 .empty {
   padding: 36rpx 0;
-  color: #535963;
+  color: #5f655d;
 }
 button {
   font-size: 28rpx;
-  border-radius: 44rpx;
+  border-radius: 16rpx;
   margin: 16rpx 0;
-  background: #f0f4f9;
+  background: #f2f0e9;
   min-height: 88rpx;
 }
 input,
 picker {
-  background: #f0f4f9;
-  border: 1rpx solid #e6ebf2;
-  border-radius: 44rpx;
+  background: #f2f0e9;
+  border: 1rpx solid #e0dbce;
+  border-radius: 16rpx;
   min-height: 88rpx;
   padding: 16rpx;
   box-sizing: border-box;
@@ -165,9 +165,9 @@ button::after {
   display: flex;
   align-items: center;
   gap: 40rpx;
-  background: linear-gradient(115deg, #e5f3ff, #e3ecff 54%, #f2eaff);
-  color: #132e54;
-  border-radius: 32rpx;
+  background: #f8f4e9;
+  color: #142e27;
+  border-radius: 18rpx;
   padding: 36rpx;
   margin: 24rpx 0;
 }
@@ -189,9 +189,9 @@ button::after {
   opacity: 0.8;
 }
 .record-status {
-  background: linear-gradient(115deg, #e5f3ff, #e3ecff 54%, #f2eaff);
-  color: #132e54;
-  border-radius: 32rpx;
+  background: #f8f4e9;
+  color: #142e27;
+  border-radius: 18rpx;
   padding: 24rpx;
   margin-bottom: 32rpx;
 }
@@ -208,7 +208,7 @@ button::after {
   display: flex;
   gap: 8rpx;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #e6ebf2;
+  border-bottom: 1rpx solid #e0dbce;
   font-size: 23rpx;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -225,20 +225,20 @@ button::after {
   word-break: break-all;
 }
 .payment-head {
-  color: #465568;
+  color: #525d52;
 }
 .payment-total {
   font-weight: 650;
 }
 .payment-transfer {
   font-size: 23rpx;
-  color: #465568;
+  color: #525d52;
   margin: 20rpx 0;
   line-height: 1.5;
 }
 .next-round {
-  background: #f0f4f9;
-  border-left: 6rpx solid #0b57d0;
+  background: #f2f0e9;
+  border-left: 6rpx solid #205444;
   padding: 26rpx;
   margin-top: 30rpx;
   font-size: 26rpx;
@@ -391,14 +391,14 @@ picker {
 .fortune-grid > view {
   flex: 1;
   min-width: 0;
-  background: #f0f4f9;
-  border: 1rpx solid #e6ebf2;
+  background: #f2f0e9;
+  border: 1rpx solid #e0dbce;
   padding: 16rpx;
 }
 .monthly-summary {
   font-size: 24rpx;
   line-height: 1.6;
-  color: #535963;
+  color: #5f655d;
   margin-top: 16rpx;
 }
 .winner-picker button {
@@ -410,7 +410,7 @@ picker {
 }
 .yaku-item {
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #e6ebf260;
+  border-bottom: 1rpx solid #e0dbce60;
 }
 .yaku-name {
   font-size: 29rpx;
@@ -430,7 +430,7 @@ picker {
   margin: 0;
 }
 .fu-meld {
-  border-bottom: 1rpx solid #e1e5ec66;
+  border-bottom: 1rpx solid #dedbcf66;
   padding: 16rpx 0;
 }
 page {
@@ -441,7 +441,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #202124;
+  color: #1c302b;
   line-height: 1.4;
   box-sizing: border-box;
   padding: 12rpx 20rpx;
@@ -449,7 +449,7 @@ button {
 input {
   font-size: 32rpx;
   height: 94rpx;
-  background: #f0f4f9;
+  background: #f2f0e9;
 }
 .between,
 .game {
@@ -465,15 +465,16 @@ input {
 .between .heading,
 .title,
 .heading {
-  font-family: system-ui, "PingFang SC", sans-serif;
-  font-weight: 600;
+  font-family: "Songti SC", STSong, SimSun, serif;
+  font-weight: 700;
+  letter-spacing: 2rpx;
 }
 .page > .between {
   margin: 4rpx 6rpx 22rpx;
 }
 .plain {
   background: transparent;
-  color: #0b57d0;
+  color: #205444;
   padding: 0;
   margin: 0;
   font-size: 26rpx;
@@ -485,7 +486,7 @@ input {
   padding: 26rpx 0;
   margin: 0;
   border-radius: 0;
-  border-bottom: 1rpx solid #e1e5ec;
+  border-bottom: 1rpx solid #dedbcf;
   text-align: left;
 }
 .game-copy {
@@ -501,35 +502,79 @@ input {
   text-overflow: ellipsis;
   margin-top: 6rpx;
 }
-.place {
-  background: #f0f4f9;
-  color: #36455f;
-  border-radius: 50%;
-  width: 76rpx;
-  line-height: 76rpx;
-  text-align: center;
-  font-size: 24rpx;
+.place,
+.wind-tile,
+.rank-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 60rpx;
+  height: 74rpx;
+  background: linear-gradient(135deg, #fffef9, #fcf3dd);
+  color: #243b31;
+  border: 1rpx solid #c9b998;
+  border-radius: 9rpx;
+  box-shadow:
+    inset 0 -4rpx #e9d9b9,
+    0 4rpx #597967;
+  font:
+    700 24rpx "Songti SC",
+    STSong,
+    SimSun,
+    serif;
 }
-.place.first {
-  background: #ede5ff;
-  color: #6331a9;
+.wind-tile {
+  font-size: 28rpx;
+  width: 44rpx;
+  height: 56rpx;
+  vertical-align: middle;
+  margin: 0 10rpx 6rpx 0;
+}
+.east {
+  color: #a83523;
+}
+.place.first,
+.ranking-row:first-child .rank-number {
+  background: #f9eade;
+  color: #a83523;
+  box-shadow:
+    inset 0 -4rpx #e5c3ac,
+    0 4rpx #a94731;
 }
 .game > text:last-child {
   font-weight: 600;
   font-size: 30rpx;
 }
-.spectrum {
-  color: #0b57d0;
+.riichi-stick {
   display: inline-block;
-  max-width: 100%;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  width: 78rpx;
+  height: 12rpx;
+  margin: 0 12rpx 4rpx 0;
+  border-radius: 4rpx;
+  border: 1rpx solid #bdb299;
+  box-shadow: 0 2rpx #d0c2a9;
+  background: radial-gradient(circle, #a83523 4rpx, #fffaf0 5rpx);
+}
+.overview,
+.round-status,
+.record-status {
+  position: relative;
+}
+.ink-panel {
   overflow: hidden;
 }
-@supports (-webkit-background-clip: text) {
-  .spectrum {
-    background: linear-gradient(102deg, #1670e8 3%, #6b62dc 51%, #c64c80 96%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
+.ink-panel > .mist {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.28;
+  pointer-events: none;
+}
+.ink-panel > view,
+.ink-panel > text,
+.ink-panel > button {
+  position: relative;
 }

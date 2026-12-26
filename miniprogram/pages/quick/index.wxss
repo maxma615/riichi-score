@@ -15,8 +15,8 @@
   font-size: 40rpx;
 }
 .lookup-mark {
-  color: #0b57d0;
-  border: 1rpx solid #0b57d0;
+  color: #205444;
+  border: 1rpx solid #205444;
   padding: 6rpx 10rpx;
   font-family: system-ui, "PingFang SC", sans-serif;
   font-size: 26rpx;
@@ -38,7 +38,7 @@
   min-height: 84rpx;
   line-height: 84rpx;
   border: 0;
-  border-radius: 44rpx;
+  border-radius: 16rpx;
 }
 .result {
   margin: 28rpx 0;
@@ -67,25 +67,25 @@
   justify-content: space-between;
   gap: 8rpx;
   font-size: 21rpx;
-  color: #465568;
+  color: #525d52;
   margin: 20rpx 0 12rpx;
 }
 .matrix-head,
 .matrix-row {
   display: flex;
-  border-left: 1rpx solid #e1e5ec;
+  border-left: 1rpx solid #dedbcf;
 }
 .matrix-head > view {
   flex: 1;
   text-align: center;
   padding: 14rpx 0;
-  background: #f0f4f9;
+  background: #f2f0e9;
   font-size: 26rpx;
   font-weight: 600;
-  color: #445571;
-  border-top: 1rpx solid #e1e5ec;
-  border-right: 1rpx solid #e1e5ec;
-  border-bottom: 1rpx solid #e1e5ec;
+  color: #38463f;
+  border-top: 1rpx solid #dedbcf;
+  border-right: 1rpx solid #dedbcf;
+  border-bottom: 1rpx solid #dedbcf;
 }
 .matrix-head > view:first-child,
 .fu-axis {
@@ -95,12 +95,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f0f4f9;
+  background: #f2f0e9;
   font-size: 26rpx;
   font-weight: 600;
-  color: #445571;
-  border-right: 1rpx solid #e1e5ec;
-  border-bottom: 1rpx solid #e1e5ec;
+  color: #38463f;
+  border-right: 1rpx solid #dedbcf;
+  border-bottom: 1rpx solid #dedbcf;
 }
 .point-cell {
   display: flex;
@@ -116,13 +116,13 @@
   border-radius: 18rpx;
   line-height: 1.2;
   background: #ffffff;
-  border-right: 1rpx solid #e1e5ec;
-  border-bottom: 1rpx solid #e1e5ec;
+  border-right: 1rpx solid #dedbcf;
+  border-bottom: 1rpx solid #dedbcf;
   font-variant-numeric: tabular-nums;
-  color: #202124;
+  color: #1c302b;
 }
 .point-cell[disabled] {
-  color: #858e9d;
+  color: #8e9188;
   opacity: 1;
   background: #ffffff;
 }
@@ -137,14 +137,14 @@
   opacity: 0.75;
 }
 .axis-selected {
-  background: #d3e3fd !important;
-  color: #0b57d0 !important;
+  background: #dfeae1 !important;
+  color: #205444 !important;
 }
 .axis-tint {
-  background: #d3e3fd;
+  background: #dfeae1;
 }
 .chosen {
-  background: #0b57d0 !important;
+  background: #205444 !important;
   color: #ffffff !important;
 }
 .limit-heading {
@@ -163,7 +163,7 @@
   line-height: 1.3;
   background: transparent;
   border-radius: 18rpx;
-  border-bottom: 1rpx solid #e1e5ec;
+  border-bottom: 1rpx solid #dedbcf;
   text-align: left;
   font-size: 23rpx;
 }
@@ -183,14 +183,14 @@
   gap: 5rpx;
 }
 .limit-selected {
-  background: #d3e3fd;
-  color: #0b57d0;
+  background: #dfeae1;
+  color: #205444;
 }
 .more-toggle {
   background: transparent;
   text-align: left;
   margin: 24rpx 0 0;
-  border-top: 1rpx solid #e1e5ec;
+  border-top: 1rpx solid #dedbcf;
   padding: 16rpx 0;
   font-size: 25rpx;
   line-height: 1.4;
@@ -204,12 +204,12 @@
   position: sticky;
   top: 12rpx;
   z-index: 2;
-  box-shadow: 0 8rpx 28rpx #20212426;
+  box-shadow: 0 8rpx 28rpx #1c302b26;
 }
 .quick-context {
   display: flex;
   gap: 24rpx;
-  border-bottom: 1rpx solid #e1e5ec;
+  border-bottom: 1rpx solid #dedbcf;
   margin-bottom: 24rpx;
   padding-bottom: 24rpx;
 }
@@ -219,7 +219,7 @@
 }
 .context-label {
   font-size: 24rpx;
-  color: #465568;
+  color: #525d52;
   margin-bottom: 12rpx;
 }
 .quick-context .counter {

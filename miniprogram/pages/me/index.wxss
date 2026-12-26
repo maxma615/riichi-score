@@ -1,23 +1,24 @@
 .overview {
-  background: linear-gradient(115deg, #e5f3ff, #e3ecff 54%, #f2eaff);
+  background: #f8f4e9;
   border: 0;
-  color: #132e54;
+  color: #142e27;
 }
 .overview button {
   background: #ffffffaa;
   margin: 0;
-  color: #132e54;
+  color: #142e27;
   padding: 0 24rpx;
   border-radius: 48rpx;
 }
 .metrics {
   margin: 22rpx 0 6rpx;
   text-align: center;
-  color: #445571;
+  color: #38463f;
   font-size: 23rpx;
 }
 .metrics > view > view {
-  color: #132e54;
+  white-space: nowrap;
+  color: #142e27;
   font-weight: 600;
   font-size: 30rpx;
   margin-top: 6rpx;
@@ -31,7 +32,7 @@
   padding: 8rpx 24rpx;
 }
 .peers .plain {
-  color: #202124;
+  color: #1c302b;
   max-width: 100%;
 }
 .filters {
@@ -49,16 +50,16 @@
 }
 .date-label {
   font-size: 26rpx;
-  background: #f0f4f9;
-  color: #465568;
+  background: #f2f0e9;
+  color: #525d52;
   padding: 10rpx 18rpx;
   border-radius: 12rpx;
   margin-top: 18rpx;
 }
 .group-result {
   padding: 18rpx 20rpx;
-  color: #0b57d0;
-  background: #d3e3fd;
+  color: #205444;
+  background: #dfeae1;
   border-radius: 18rpx;
   font-size: 26rpx;
 }

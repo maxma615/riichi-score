@@ -1,12 +1,9 @@
 <view class="page">
 <view wx:if="{{!room&&!invite}}" class="home-art">
-<view class="title"><text class="spectrum">你好，{{profile.name||'牌友'}}</text>今天怎么打？</view>
-<view class="tiles" aria-hidden="true">
-<view class="dots"><text>●
-●
-●</text></view>
-<view class="red">中</view>
-<view>✦</view>
+<image src="/art/sparrow.jpg" mode="aspectFill" aria-hidden="true"/>
+<view class="title">日麻记分<view class="seal"><view>立</view><view>直</view></view></view>
+<view class="winds">
+<text class="wind-tile east">東</text><text class="wind-tile">南</text><text class="wind-tile">西</text><text wx:if="{{players===4}}" class="wind-tile">北</text>
 </view>
 </view>
 <view wx:if="{{invite}}" class="card">
@@ -35,7 +32,7 @@
 <view wx:if="{{room.pot}}">未领取供托 {{room.pot}}根</view>
 </block>
 <block wx:else>
-<view class="round-status">
+<view class="round-status ink-panel"><image class="mist" src="/art/mist.jpg" mode="scaleToFill" aria-hidden="true"/>
 <view class="honba-number">{{room.honba}}<text> 本场</text>
 </view>
 <view>
@@ -43,11 +40,11 @@
 <view class="dealer-label">{{room.dealerSelected===false?'待选择起庄玩家':'庄家 · '+status.dealerName}}</view>
 </view>
 </view>
-<view class="small">供托 {{room.pot}}根</view>
+<view class="small"><view class="riichi-stick" aria-hidden="true"></view>供托 {{room.pot}}根</view>
 <view class="row">
 <view wx:for="{{members}}" wx:key="seat" class="seat {{item.dealer?'dealer':''}}">
 <image wx:if="{{item.avatar}}" src="{{item.avatar}}" class="avatar"/>
-<view>{{item.wind}} · {{item.name || '空位'}} {{item.dealer?'庄':''}}</view>
+<view><text wx:if="{{room.dealerSelected!==false}}" class="wind-tile {{item.dealer?'east':''}}">{{item.dealer?'東':item.wind}}</text>{{item.name || '空位'}} {{item.dealer?'庄':''}}</view>
 <view class="score">{{item.score}}</view>
 <view class="{{item.delta>=0?'positive':'negative'}}">{{item.delta>=0?'+':''}}{{item.delta}}</view>
 <button wx:if="{{!room.history.length && item.empty}}" data-seat="{{item.seat}}" bindtap="add">填写玩家</button>

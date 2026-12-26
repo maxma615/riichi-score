@@ -32,6 +32,13 @@ test("APP_MODE=score 退役联机页面与 API，记分健康仍可用", async (
     const html = await home.text();
     assert.doesNotMatch(html, /联机牌桌/);
     assert.match(html, /日麻记分/);
+    for (const name of ["sparrow", "mist"]) {
+      const art = await fetch(base + "/riichi/art/" + name + ".webp");
+      assert.equal(art.status, 200);
+      assert.equal(art.headers.get("content-type"), "image/webp");
+      const data = Buffer.from(await art.arrayBuffer());
+      assert.equal(data.toString("ascii", 8, 12), "WEBP");
+    }
 
     for (const path of ["/riichi/online/", "/riichi/online/client.js"]) {
       const res = await fetch(base + path);
@@ -76,5 +83,8 @@ test("APP_MODE=online 根路径跳到联机大厅", async () => {
 
     const lobby = await fetch(base + "/online/");
     assert.equal(lobby.status, 200);
+    for (const name of ["sparrow", "mist"]) {
+      assert.equal((await fetch(base + "/art/" + name + ".webp")).status, 404);
+    }
   });
 });

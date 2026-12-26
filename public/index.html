@@ -7,34 +7,14 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="app-base" content="__BASE__" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f6f3eb" />
     <title>雀叙牌谱 · 日麻记分</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <header>
       <a class="brand" href="./"
-        ><svg class="logo" viewBox="0 0 36 40" aria-hidden="true">
-          <defs>
-            <linearGradient id="spectrum" x1="0" y1="1" x2="1" y2="0">
-              <stop stop-color="#0775f5" />
-              <stop offset=".52" stop-color="#7062ef" />
-              <stop offset="1" stop-color="#ef6896" />
-            </linearGradient>
-          </defs>
-          <rect
-            x="4"
-            y="3"
-            width="28"
-            height="34"
-            rx="9"
-            fill="url(#spectrum)"
-          />
-          <path
-            d="M18 8Q19 19 29 20Q19 21 18 32Q17 21 7 20Q17 19 18 8"
-            fill="white"
-          /></svg
-        >雀叙牌谱</a
+        ><span class="logo" aria-hidden="true">雀</span>雀叙牌谱</a
       >
       <button id="account" aria-label="我的">
         <svg viewBox="0 0 24 24">
@@ -75,7 +55,8 @@
       </button>
       <button id="me-tab">
         <svg viewBox="0 0 24 24">
-          <path d="M4 5v15h17M7 14l5-6 4 3 5-7M17 4h4v4" /></svg
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M8 3v18M11 8h6m-6 4h6m-6 4h4" /></svg
         ><span>战绩</span>
       </button>
       <button id="quick-tab">

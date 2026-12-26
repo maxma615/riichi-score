@@ -10,10 +10,10 @@
   margin: 0;
   padding: 16rpx 0;
   border: 0;
-  border-bottom: 1rpx solid #e1e5ec66;
+  border-bottom: 1rpx solid #dedbcf66;
   border-radius: 0;
   background: transparent;
-  color: #202124;
+  color: #1c302b;
   text-align: left;
   line-height: 1.4;
 }
@@ -34,7 +34,7 @@
 }
 .rule-note {
   font-size: 22rpx;
-  color: #535963;
+  color: #5f655d;
 }
 .rule-switch {
   display: flex;
@@ -42,14 +42,14 @@
   gap: 16rpx;
   flex-shrink: 0;
   font-size: 22rpx;
-  color: #535963;
+  color: #5f655d;
 }
 .switch-track {
   position: relative;
   width: 72rpx;
   height: 44rpx;
   border-radius: 24rpx;
-  background: #9aa3b2;
+  background: #999f93;
   transition: background 160ms ease;
 }
 .switch-knob {
@@ -60,14 +60,14 @@
   height: 32rpx;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 2rpx 6rpx #20212426;
+  box-shadow: 0 2rpx 6rpx #1c302b26;
   transition: transform 160ms ease;
 }
 .is-on .rule-switch {
-  color: #0b57d0;
+  color: #205444;
 }
 .is-on .switch-track {
-  background: #0b57d0;
+  background: #205444;
 }
 .is-on .switch-knob {
   transform: translateX(28rpx);
@@ -102,7 +102,7 @@
   align-items: center;
   gap: 20rpx;
   padding: 24rpx 0;
-  border-bottom: 1rpx solid #e1e5ec66;
+  border-bottom: 1rpx solid #dedbcf66;
 }
 .ranking-row > text:nth-child(2) {
   flex: 1;
@@ -115,10 +115,10 @@
   font:
     550 44rpx system-ui,
     sans-serif;
-  color: #0b57d0;
+  color: #205444;
 }
 .ranking-row:first-child {
-  background: linear-gradient(90deg, #0b57d014, transparent);
+  background: linear-gradient(90deg, #20544414, transparent);
 }
 .ranking-row:first-child > text:nth-child(2) {
   font-weight: 700;
@@ -127,14 +127,14 @@
   margin-top: 30rpx;
 }
 .room-management .delete-button {
-  color: #b3261e;
+  color: #b13628;
   background: transparent;
 }
 .sort-overlay .order-seat {
   position: relative;
   min-height: 140rpx;
   box-sizing: border-box;
-  border: 1rpx solid #e1e5ec;
+  border: 1rpx solid #dedbcf;
   background: #ffffff;
   border-radius: 10rpx;
   padding: 16rpx;
@@ -143,9 +143,9 @@
 }
 .sort-overlay .dragging {
   z-index: 3;
-  background: #d3e3fd;
-  border-color: #0b57d0;
-  box-shadow: 0 16rpx 30rpx #20212433;
+  background: #dfeae1;
+  border-color: #205444;
+  box-shadow: 0 16rpx 30rpx #1c302b33;
   transition: none;
 }
 .order-seat .order-number {
@@ -168,89 +168,64 @@
 }
 .home-art {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 28rpx 14rpx 40rpx;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  height: 260rpx;
+  border-radius: 24rpx;
+  margin: 0 0 20rpx;
+  background: #f9ebd8;
+}
+.home-art image {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
 }
 .home-art .title {
-  margin: 0;
-  font-size: 54rpx;
-  line-height: 1.35;
-  max-width: 56%;
-}
-.home-art .spectrum {
-  display: block;
-  width: fit-content;
-}
-.tiles {
   position: relative;
-  width: 280rpx;
-  height: 176rpx;
-  background: radial-gradient(
-    ellipse,
-    #cbdafe 0%,
-    #eeeaff 40%,
-    transparent 70%
-  );
-}
-.tiles view {
-  position: absolute;
   display: flex;
   align-items: center;
-  justify-content: center;
-  top: 32rpx;
-  left: 99rpx;
-  width: 82rpx;
-  height: 108rpx;
-  border-radius: 16rpx;
-  background: linear-gradient(155deg, white 32%, #deebff);
-  border: 2rpx solid white;
+  margin: 0 0 16rpx 34rpx;
+  font:
+    700 54rpx "Kaiti SC",
+    STKaiti,
+    KaiTi,
+    "Songti SC",
+    serif;
+}
+.seal {
+  width: 30rpx;
+  text-align: center;
+  background: #a83523;
+  color: #fff9e8;
+  font:
+    600 18rpx/1.18 "Songti SC",
+    serif;
+  border-radius: 4rpx;
+  margin-left: 12rpx;
+  transform: rotate(-3deg);
+  padding: 5rpx 0;
   box-shadow:
-    0 6rpx #bacfee,
-    0 12rpx #5581ed,
-    0 20rpx 24rpx #4353ab40;
-  color: #7366e8;
-  font-size: 62rpx;
-  font-weight: 600;
-  transform: rotate(-4deg);
+    inset 0 0 0 2rpx #a83523,
+    inset 0 0 0 3rpx #fff0d2;
 }
-.tiles .dots {
-  left: 26rpx;
-  transform: rotate(-21deg) scale(0.86);
-  font-size: 30rpx;
-  line-height: 1;
-  color: #0b57d0;
-}
-.dots text {
-  transform: rotate(-30deg);
-}
-.tiles .red {
-  left: 168rpx;
-  transform: rotate(21deg) scale(0.86);
-  color: #e94766;
-}
-.tiles:before,
-.tiles:after {
-  position: absolute;
-  content: "✦";
-  font-size: 36rpx;
-  left: 0;
-  top: 0;
-  color: #7a65f1;
-}
-.tiles:after {
-  left: auto;
-  top: auto;
-  bottom: 8rpx;
-  right: 0;
-  color: #b269e1;
+.winds {
+  display: flex;
+  position: relative;
+  margin-left: 36rpx;
 }
 .setup {
-  box-shadow: 0 8rpx 32rpx #1c396810;
+  box-shadow: 0 8rpx 32rpx #503d1f10;
   padding: 28rpx;
 }
 .setup .choice-grid button {
-  border-radius: 36rpx;
+  border-radius: 16rpx;
+}
+.setup .selected {
+  box-shadow: inset 0 -6rpx #42735f;
 }
 .setup .selected .small {
   color: inherit;
@@ -259,8 +234,7 @@
   gap: 20rpx;
 }
 .recent {
-  border: 0;
-  padding-top: 0;
+  padding-top: 8rpx;
 }
 .choice-grid button {
   flex-direction: column;
@@ -270,7 +244,7 @@
 .hand-detail {
   padding: 24rpx;
   border-radius: 24rpx;
-  background: #f0f4f9;
+  background: #f2f0e9;
   line-height: 1.8;
 }
 .seat button {
@@ -287,8 +261,8 @@
   margin-top: 24rpx;
   background: linear-gradient(
     transparent 49.5%,
-    #b5bfce 49.5%,
-    #b5bfce 50.5%,
+    #c4bda9 49.5%,
+    #c4bda9 50.5%,
     transparent 50.5%
   );
 }
