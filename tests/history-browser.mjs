@@ -92,6 +92,9 @@ try {
       await expect(entries).toHaveCount(16);
       await p.click('[data-players="4"]');
       await expect(entries).toHaveCount(0);
+      await p.click("#widen");
+      await expect(p.locator("#count")).toContainText("全部月份");
+      await expect(entries).toHaveCount(0);
       await p.click("#clear");
       await p.click("#stats-month");
       await p.click('[data-month="2020-01"]');
@@ -99,6 +102,7 @@ try {
       await p.click("#scope");
       await p.fill("#search", "甲 丙");
       await expect(p.locator("#group-result")).toContainText("已结算 24 场");
+      await expect(p.locator(".more")).toContainText("还剩 8 场");
       await p.click(".more");
       await expect(entries).toHaveCount(24);
       await p.click("#settings");

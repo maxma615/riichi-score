@@ -315,7 +315,7 @@ test('小程序座位排序保留版本并重设起庄；立直整块点选',asy
  q.toggleRiichi({currentTarget:{dataset:{seat:1}}});assert.equal(q.data.riichi.length,0);assert.equal(q.data.riichiFlags[1],false);
 });
 
-test('小程序整行拖动实时让位、取消恢复、续桌清除旧二维码',async()=>{
+test('小程序把手拖动实时让位、取消恢复、续桌清除旧二维码',async()=>{
  let scroll=false;const p=page('room',{}, {createSelectorQuery:()=>({in(){return this},selectAll(){return this},boundingClientRect(cb){cb([0,1,2].map(i=>({top:100+i*80,bottom:170+i*80})));return this},exec(){}}),pageScrollTo:()=>{scroll=true}});
  p.data.room={version:2,members:[{name:'甲'},{name:'乙'},{name:'丙'}]};p.sortSeats();
  const start=()=>p.dragStart({currentTarget:{dataset:{index:0}},touches:[{identifier:4,clientY:125}]});
@@ -416,4 +416,162 @@ test("小程序设置立即切换、返回同步主题，保持昵称草稿和�
   cached.onShow();
   assert.equal(cached.data.theme, "ink");
   assert.equal(page("profile", {}, wx).data.theme, "ink");
+});
+
+test("小程序换座支持两点互换、下移、重置，空操作保留庄家，失败保留草稿", async () => {
+  const p = page("room", {});
+  p.data.room = {
+    id: "draft",
+    version: 9,
+    dealerSelected: true,
+    members: ["甲", "乙", "丙", "丁"].map((name) => ({ name })),
+  };
+  const tap = (index) => ({ currentTarget: { dataset: { index } } });
+  const names = () => Array.from(p.data.seatOrder, (s) => s.name).join("");
+  const sent = [];
+  p.command = async (action, fields) => {
+    sent.push({ action, ...fields });
+  };
+  p.sortSeats();
+  p.swapSeat(tap(0));
+  await p.saveOrder();
+  assert.equal(p.data.sorting, true);
+  p.swapSeat(tap(3));
+  assert.equal(names(), "丁乙丙甲");
+  p.resetSeats();
+  p.sortDown(tap(1));
+  assert.equal(names(), "甲丙乙丁");
+  p.sortUp(tap(2));
+  await p.saveOrder();
+  assert.equal(sent.length, 0);
+  assert.equal(p.data.sorting, false);
+  assert.equal(p.data.room.dealerSelected, true);
+  p.sortSeats();
+  p.swapSeat(tap(2));
+  p.swapSeat(tap(1));
+  await p.saveOrder();
+  assert.deepEqual(Array.from(sent[0].order), [0, 2, 1, 3]);
+  assert.equal(sent[0].version, 9);
+  assert.equal(p.data.sorting, true);
+  p.command = async () => ({
+    ...p.data.room,
+    version: 10,
+    dealerSelected: false,
+  });
+  await p.saveOrder();
+  assert.equal(p.data.sorting, false);
+  assert.equal(p.data.choosingDealer, true);
+});
+test("小程序迟到的尺寸回调不影响下一次拖动，手势中断不改座次", () => {
+  const callbacks = [];
+  const p = page(
+    "room",
+    {},
+    {
+      createSelectorQuery: () => ({
+        in() {
+          return this;
+        },
+        selectAll() {
+          return this;
+        },
+        boundingClientRect(cb) {
+          callbacks.push(cb);
+          return this;
+        },
+        exec() {},
+      }),
+    },
+  );
+  p.data.room = { version: 1, members: [{ name: "甲" }, null, { name: "丙" }] };
+  p.sortSeats();
+  const start = (index) =>
+    p.dragStart({
+      currentTarget: { dataset: { index } },
+      touches: [{ identifier: 6, clientY: 120 }],
+    });
+  start(0);
+  p.dragCancel();
+  start(2);
+  p.dragMove({ touches: [{ identifier: 6, clientY: -50 }] });
+  callbacks[0]([]);
+  assert.equal(p.data.dragging, 2);
+  callbacks[1]([0, 1, 2].map((i) => ({ top: 80 * i, bottom: 80 * i + 70 })));
+  assert.equal(p.data.seatOrder[2].offset, -160);
+  p.dragMove({ touches: [{ identifier: 7, clientY: 90 }] });
+  assert.equal(p.data.dragging, -1);
+  assert.deepEqual(
+    Array.from(p.data.seatOrder, (m) => m.seat),
+    [0, 1, 2],
+  );
+  start(0);
+  p.dragEnd({ changedTouches: [{ identifier: 6, clientY: 295 }] });
+  callbacks[2]([0, 1, 2].map((i) => ({ top: 80 * i, bottom: 80 * i + 70 })));
+  assert.deepEqual(
+    Array.from(p.data.seatOrder, (m) => m.seat),
+    [1, 2, 0],
+  );
+});
+test("小程序操作确认后若牌桌版本变化，不撤回或删除新记录", () => {
+  let dialog;
+  const messages = [],
+    actions = [];
+  const p = page(
+    "room",
+    { error: (e) => messages.push(e.message) },
+    { showModal: (o) => (dialog = o) },
+  );
+  p.command = (action) => actions.push(action);
+  p.data.room = { id: "table", version: 3, history: [{ kind: "finish" }] };
+  for (const ask of ["deleteRoom", "undo", "finish"]) {
+    p[ask]();
+    p.data.room.version++;
+    dialog.success({ confirm: true });
+  }
+  assert.equal(actions.length, 0);
+  assert.equal(messages.length, 3);
+  p.undo();
+  dialog.success({ confirm: true });
+  assert.deepEqual(actions, ["undo"]);
+});
+test("小程序记分冲突不能把旧表单提交到下一局，算符支持重置", async () => {
+  let posts = 0;
+  const p = page("record", {
+    nonce: () => "sample",
+    api: async () => {
+      posts++;
+      throw Object.assign(Error("牌桌已更新"), { status: 409 });
+    },
+  });
+  p.data.room = { version: 7 };
+  p.data.preview = [];
+  p.data.kind = "abort";
+  await p.save();
+  assert.match(p.data.blocked, /核对/);
+  await p.save();
+  assert.equal(posts, 1);
+  const fu = page("fu", {});
+  fu.add();
+  fu.resetFu();
+  assert.equal(fu.data.result.fu, 30);
+  assert.equal(fu.data.form.melds.length, 0);
+  assert.equal(fu.data.form.closed, true);
+});
+
+test("小程序离开原桌后不展示迟到的入桌码", () => {
+  let pending;
+  const p = page(
+    "room",
+    {},
+    {
+      request: (o) => (pending = o),
+      getStorageSync: () => undefined,
+    },
+  );
+  p.data.room = { id: "one" };
+  p.share();
+  p.data.room = { id: "two" };
+  pending.success({ statusCode: 200 });
+  assert.equal(p.data.qrLoading, false);
+  assert.equal(p.data.qr, "");
 });

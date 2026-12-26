@@ -161,6 +161,10 @@ for (const engine of [chromium, webkit])
           assert.ok(action.height >= 44);
         };
         await assertFuVisible();
+        await page.click("#add-meld");
+        await page.click("#reset-fu");
+        await expect(page.locator(".fu-meld")).toHaveCount(0);
+        await expect(page.locator(".fu-result")).toContainText("30符");
         await expect(page.locator("#fu")).toContainText("门前清荣和");
         await expect(
           page.getByRole("heading", { name: "听牌形", exact: true }),
@@ -286,6 +290,18 @@ for (const engine of [chromium, webkit])
           await expect(page.locator("#modal")).not.toBeVisible();
         }
         await page.locator("#sort-seats").click();
+        const pick = (i) => page.locator(`[data-swap="${i}"]`);
+        await pick(0).click();
+        await expect(page.locator("#save-seat-order")).toBeDisabled();
+        await pick(3).click();
+        await expect(pick(0)).toContainText("测试北家");
+        await expect(pick(3)).toContainText("测试桌主");
+        await page.locator("#reset-seats").click();
+        await page.locator('[data-down="0"]').click();
+        await expect(pick(1)).toContainText("测试桌主");
+        await page.locator("#cancel-seats").click();
+        await page.locator("#sort-seats").click();
+        await expect(pick(0)).toContainText("测试桌主");
         const source=page.locator(".drag-seat").nth(0),dest=page.locator(".order-seat").nth(1);
         const from=await source.boundingBox(),to=await dest.boundingBox();
         await page.mouse.move(from.x+from.width/2,from.y+from.height/2);await page.mouse.down();
@@ -301,6 +317,9 @@ for (const engine of [chromium, webkit])
         await page.getByRole("button",{name:"选择起庄玩家",exact:true}).click();
         await page.locator('[data-dealer="0"]').click();
         await expect(page.locator("#modal")).not.toBeVisible();
+        await page.locator("#sort-seats").click();
+        await page.locator("#save-seat-order").click();
+        await expect(page.locator("#record")).toBeEnabled();
         await other.reload();
         await expect(other.getByRole("button",{name:"记一局",exact:true})).toBeEnabled();
         await other.getByRole("button",{name:"记一局",exact:true}).click();
@@ -319,6 +338,13 @@ for (const engine of [chromium, webkit])
         await page.locator('[data-loser-seat="0"]').click();
         await expect(page.locator(".winner:visible")).toHaveCount(2);
         await page.locator('.winner[data-seat="1"] [data-han-step="1"]').click();
+        await page.click('[data-result="draw"]');
+        await page.click('[data-tenpai-seat="2"]');
+        await page.click('[data-result="win"]');
+        await expect(page.locator('.winner[data-seat="1"] .han')).toContainText("4 番");
+        await page.click('[data-result="draw"]');
+        await expect(page.locator('[data-tenpai-seat="2"]')).toHaveAttribute("aria-pressed","true");
+        await page.click('[data-result="win"]');
         await expect(page.locator('[data-winner-seat="3"]')).toBeDisabled();
         await expect(page.locator("#preview")).toContainText("本局收支");
         await page.screenshot({path:path.join(out,`${tag}-winner-picker.png`)});
@@ -394,7 +420,7 @@ for (const engine of [chromium, webkit])
           await page
             .getByRole("button", { name: "撤回最近记录", exact: true })
             .click();
-          await page.getByRole("button", { name: "确认", exact: true }).click();
+          await page.getByRole("button", { name: "确认撤回", exact: true }).click();
           await expect(page.locator("#modal")).not.toBeVisible();
         }
         await expect(page.locator(".round-status")).toContainText("首次坐庄");
@@ -444,13 +470,13 @@ for (const engine of [chromium, webkit])
         await page
           .getByRole("button", { name: "撤回最近记录", exact: true })
           .click();
-        await page.getByRole("button", { name: "确认", exact: true }).click();
+        await page.getByRole("button", { name: "确认撤回", exact: true }).click();
         await expect(page.locator("#modal")).not.toBeVisible();
 
         await page
           .getByRole("button", { name: "撤回最近记录", exact: true })
           .click();
-        await page.getByRole("button", { name: "确认", exact: true }).click();
+        await page.getByRole("button", { name: "确认撤回", exact: true }).click();
         await expect(
           page.getByRole("heading", { name: /东1局/ }),
         ).toBeVisible();
@@ -513,7 +539,7 @@ for (const engine of [chromium, webkit])
           .click();
         await other.reload();
         await other.getByRole("button",{name:"结束牌局",exact:true}).click();
-        await other.getByRole("button",{name:"确认",exact:true}).click();
+        await other.getByRole("button",{name:"确认结束",exact:true}).click();
         await expect(other.getByRole("heading",{name:/牌局已结束/})).toBeVisible();
         await page.reload();
         await expect(
@@ -553,9 +579,23 @@ for (const engine of [chromium, webkit])
         await expect(other.locator(".finished-summary")).toBeVisible();
         assert.equal(await other.evaluate(()=>localStorage.getItem("riichi-room")),previousId);
         await page.bringToFront();
+        await page.click("#sort-seats");
+        await pick(2).click();
+        await pick(3).click();
+        await page.click("#save-seat-order");
+        await expect(page.locator('[data-dealer="2"]')).toContainText("测试北家");
+        await page.click("#close-modal");
+        await page.click("#sort-seats");
+        await pick(3).click();
+        await pick(2).click();
+        await page.click("#save-seat-order");
+        await expect(page.locator('[data-dealer="2"]')).toContainText("测试西家");
+        await page.click("#close-modal");
         await page.locator('[data-remove="2"]').click();
         await page.locator("#confirm-action").click();
         await expect(page.locator("#modal")).not.toBeVisible();
+        await expect(page.locator("#pick-dealer")).toBeDisabled();
+        await expect(page.locator(".setup-progress")).toContainText("还差 1 人");
         await page.locator('[data-add="2"]').click();await page.locator("#player-name").fill("换入玩家");
         await page.getByRole("button",{name:"保存",exact:true}).click();
         await expect(page.locator("#modal")).not.toBeVisible();

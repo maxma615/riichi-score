@@ -34,10 +34,24 @@ themedPage(Page, wx, {
     this.id = o.id;
     this.load();
   },
+  backToTable() {
+    wx.navigateBack();
+  },
   async load() {
     try {
       const room = await api("/api/rooms/" + this.id);
-      if (room.dealerSelected === false) throw Error("请先选择起庄玩家");
+      if (
+        room.finished ||
+        room.members.some((m) => !m) ||
+        room.dealerSelected === false
+      ) {
+        this.setData({
+          blocked: room.finished
+            ? "这场牌局已结束。"
+            : "请先坐满并选择起庄玩家。",
+        });
+        return;
+      }
       this.setData({
         room,
         status: roundStatus(room),
@@ -51,7 +65,7 @@ themedPage(Page, wx, {
       });
       this.refresh();
     } catch (e) {
-      error(e);
+      this.setData({ loadError: e.message || "牌桌加载失败" });
     }
   },
   choose(e) {
@@ -201,7 +215,7 @@ themedPage(Page, wx, {
     }
   },
   async save() {
-    if (this.data.saving || !this.data.preview) return;
+    if (this.data.blocked || this.data.saving || !this.data.preview) return;
     this.nonce = this.nonce || nonce();
     this.setData({ saving: true });
     try {
@@ -213,11 +227,13 @@ themedPage(Page, wx, {
       });
       wx.navigateBack();
     } catch (e) {
-      error(e);
-      if (e.status === 409) {
-        this.nonce = null;
-        await this.load();
-      }
+      if ([403, 404, 409].includes(e.status)) {
+        this.setData({
+          blocked: "牌桌已变化，本次未提交。请返回核对最新记录。",
+          preview: null,
+          details: null,
+        });
+      } else error(e);
     } finally {
       this.setData({ saving: false });
     }

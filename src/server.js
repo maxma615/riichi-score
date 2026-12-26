@@ -273,6 +273,7 @@ export function createApp({
         "/style.css": ["public/style.css", "text/css"],
         "/art/sparrow.webp": ["public/art/sparrow.webp", "image/webp"],
         "/art/mist.webp": ["public/art/mist.webp", "image/webp"],
+        "/seat-order.js": ["src/seat-order.js", "text/javascript"],
         "/score-history.js": ["src/score-history.js", "text/javascript"],
         "/scoring.js": ["src/scoring.js", "text/javascript"],
         "/settlement-view.js": ["src/settlement-view.js", "text/javascript"],
@@ -294,6 +295,7 @@ export function createApp({
         delete files["/style.css"];
         delete files["/art/sparrow.webp"];
         delete files["/art/mist.webp"];
+        delete files["/seat-order.js"];
         delete files["/score-history.js"];
         delete files["/scoring.js"];
         delete files["/settlement-view.js"];

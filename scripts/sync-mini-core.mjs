@@ -16,6 +16,7 @@ for (const [name, exports] of [
       "scorePath",
     ],
   ],
+  ["seat-order", ["seatDraft", "editSeat", "seatDrag"]],
   ["fu", ["calculateFu"]],
   ["yaku", ["YAKU", "searchYaku", "mahjongTerm"]],
   ["lookup", ["lookup"]],

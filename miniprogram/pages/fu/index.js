@@ -1,19 +1,24 @@
 const { calculateFu } = require("../../utils/fu");
 const { themedPage } = require("../../theme");
+const defaultFu = () => ({
+  closed: true,
+  method: "ron",
+  special: "normal",
+  pair: 0,
+  wait: 0,
+  melds: [],
+});
 themedPage(Page, wx, {
   data: {
-    form: {
-      closed: true,
-      method: "ron",
-      special: "normal",
-      pair: 0,
-      wait: 0,
-      melds: [],
-    },
+    form: defaultFu(),
     types: ["明刻", "暗刻", "明杠", "暗杠"],
     keys: ["openTriplet", "closedTriplet", "openKan", "closedKan"],
   },
   onLoad() {
+    this.refresh();
+  },
+  resetFu() {
+    this.setData({ form: defaultFu() });
     this.refresh();
   },
   choose(e) {
@@ -57,7 +62,9 @@ themedPage(Page, wx, {
   },
   terminal(e) {
     const i = e.currentTarget.dataset.index;
-    this.setData({ ["form.melds[" + i + "].terminal"]: e.currentTarget.dataset.value });
+    this.setData({
+      ["form.melds[" + i + "].terminal"]: e.currentTarget.dataset.value,
+    });
     this.refresh();
   },
   refresh() {

@@ -1,3 +1,4 @@
+import { seatDraft, editSeat, seatDrag } from "./seat-order.js";
 import {
   scorePath,
   gameRows,
@@ -31,7 +32,8 @@ let entryOptions = { players: 4, rounds: 2, kiriage: false, kazoe: true };
 let ronWinners = new Set();
 let recordLoser = -1;
 let offender = -1;
-let recordKind = "win";
+let recordKind = "win",
+  recordDraft;
 let quick = {
     fu: 30,
     han: 1,
@@ -81,6 +83,7 @@ async function task(fn) {
     const error = $("#modal-error");
     if (error) {
       error.textContent = e.message;
+      if ($("#modal").open) error.scrollIntoView({ block: "nearest" });
       if (e.status === 409) {
         $("#modal").dataset.stale = "true";
         const button = document.createElement("button");
@@ -91,6 +94,7 @@ async function task(fn) {
             if (room) remember(await api("/api/rooms/" + room.id));
           });
         error.append(document.createElement("br"), button);
+        button.focus();
       }
     }
   } finally {
@@ -130,6 +134,27 @@ function chips(key, items) {
 }
 function result(p, options) {
   return `${p.label ? `<p>${p.label}</p>` : ""}<strong>${p.total.toLocaleString()}<small> 点</small></strong><p>${options.method === "ron" ? `放铳者支付 ${p.ron.toLocaleString()} 点` : options.dealer ? `每家支付 ${p.child.toLocaleString()} 点` : `庄家 ${p.parent.toLocaleString()} 点 · 闲家 ${p.child.toLocaleString()} 点`}</p>`;
+}
+// Preserve keyboard position when rebuilding a choice group.
+function redrawChoice(button, render) {
+  const focused = document.activeElement === button;
+  const selector = button.id
+    ? "#" + button.id
+    : [...button.attributes]
+        .filter(
+          (a) => a.name.startsWith("data-") && a.name !== "data-entry-value",
+        )
+        .map((a) => "[" + a.name + '="' + CSS.escape(a.value) + '"]')
+        .join("");
+  const parent = button.closest("section");
+  render();
+  if (focused && selector && parent) {
+    const options = [...parent.querySelectorAll(selector)];
+    (options.length === 1
+      ? options[0]
+      : options.find((b) => b.getAttribute("aria-pressed") === "true")
+    )?.focus({ preventScroll: true });
+  }
 }
 function renderQuick() {
   const view = lookup(quick);
@@ -172,7 +197,7 @@ function renderQuick() {
                 ? value === "true"
                 : value;
           if (key === "method" && !lookup(quick).result) quick.fu = 30;
-          renderQuick();
+          redrawChoice(b, renderQuick);
         }),
     );
   $("#quick")
@@ -183,7 +208,7 @@ function renderQuick() {
           quick.fu = Number(b.dataset.fu);
           quick.han = Number(b.dataset.han);
           quick.yakuman = Number(b.dataset.yakuman);
-          renderQuick();
+          redrawChoice(b, renderQuick);
         }),
     );
   $("#open-yaku").onclick = renderYaku;
@@ -193,7 +218,7 @@ function renderQuick() {
   ])
     $("#" + id).onclick = () => {
       quick.honba = Math.max(0, Math.min(100, quick.honba + step));
-      renderQuick();
+      redrawChoice($("#" + id), renderQuick);
     };
 }
 function renderYaku() {
@@ -235,9 +260,11 @@ const seatName = (s) => room?.members[s]?.name ?? `座位 ${s + 1}`;
 function modal(html) {
   delete $("#modal").dataset.stale;
   $("#modal-content").innerHTML =
-    `<div class="modal-head"><h2>${html.title}</h2><button id="close-modal" aria-label="关闭">×</button></div>${html.body}<p id="modal-error" role="alert"></p>`;
+    `<div class="modal-head"><h2 id="modal-title">${html.title}</h2><button id="close-modal" aria-label="关闭">×</button></div>${html.body}<p id="modal-error" role="alert"></p>`;
   $("#close-modal").onclick = () => $("#modal").close();
   if (!$("#modal").open) $("#modal").showModal();
+  else $("#close-modal").focus();
+  $("#modal").scrollTop = 0;
 }
 function remember(r, follow = followRoom) {
   followRoom = follow;
@@ -283,7 +310,7 @@ function renderRoom() {
         (b) =>
           (b.onclick = () => {
             entryOptions[b.dataset.entryKey] = JSON.parse(b.dataset.entryValue);
-            renderRoom();
+            redrawChoice(b, renderRoom);
           }),
       );
     $("#entry").onsubmit = (e) => {
@@ -354,6 +381,8 @@ function renderRoom() {
   const n = room.rules.players;
   const status = roundStatus(room);
   const settingUp = !room.finished && !room.history.length;
+  const missing = room.members.filter((m) => !m).length;
+  const preparing = settingUp && (missing || room.dealerSelected === false);
   const ranking = room.members
     .map((m, seat) => ({
       name: m?.name || "空位",
@@ -370,11 +399,11 @@ function renderRoom() {
         room.finished
           ? `<div class="final-ranking">${ranking.map((r, i) => `<div class="ranking-row"><span class="rank-number">${i + 1}</span><b>${esc(r.name)}${r.seat === room.mySeat ? '<span class="badge">你</span>' : ""}</b><span>${r.score.toLocaleString()}<small>总点数</small></span><strong class="${r.net >= 0 ? "positive" : "negative"}">${r.net > 0 ? "+" : ""}${r.net.toLocaleString()}<small>净点数</small></strong></div>`).join("")}</div><button id="rematch" class="primary rematch-button" data-submit>${room.nextRoomId ? "进入下一场牌桌" : "原班人马再开一场"}</button>${room.pot ? `<p>未领取供托 ${room.pot} 根</p>` : ""}`
           : `
-      <div class="round-status"><strong>${room.honba}<small> 本场</small></strong><div><b>${esc(status.label)}</b><span>${room.dealerSelected === false ? "待选择起庄玩家" : "庄家 · " + esc(status.dealerName)}</span></div></div>
+      ${preparing ? `<div class="round-status setup-progress" role="status"><strong>${n - missing}<small> / ${n} 人</small></strong><div><b>${missing ? "还差 " + missing + " 人" : "请选择起庄玩家"}</b><span>${missing ? "扫码入桌，或点空位填写玩家" : "按出牌顺序排好座位，庄家坐东"}</span></div></div>` : `<div class="round-status"><strong>${room.honba}<small> 本场</small></strong><div><b>${esc(status.label)}</b><span>${room.dealerSelected === false ? "待选择起庄玩家" : "庄家 · " + esc(status.dealerName)}</span></div></div>`}
       <p class="muted"><span class="riichi-stick" aria-hidden="true"></span>供托 ${room.pot} 根 · ${room.rules.kiriage ? "切上满贯" : "不切上满贯"} · ${room.rules.kazoe ? "累计役满" : "13番起三倍满"}</p>
-      <div class="score-grid">${room.scores.map((score, seat) => `<div class="seat ${room.dealerSelected !== false && room.dealer === seat ? "dealer" : ""}"><p>${room.dealerSelected === false ? "" : windTile("東南西北"[(seat - room.dealer + n) % n])}${esc(seatName(seat))}${room.dealerSelected !== false && room.dealer === seat ? '<span class="badge">庄</span>' : ""}${seat === room.mySeat ? " · 你" : ""}</p><strong>${score.toLocaleString()}</strong><span class="${score >= room.rules.start ? "positive" : "negative"}">${score >= room.rules.start ? "+" : ""}${(score - room.rules.start).toLocaleString()}</span>${settingUp ? (!room.members[seat] ? `<button data-add="${seat}">填写玩家</button>` : seat !== room.mySeat ? `<button class="quiet-button" data-remove="${seat}">更换玩家</button>` : "") : ""}</div>`).join("")}</div>
-      ${settingUp ? `<div class="pre-game"><div class="choice-row"><button data-length="1" aria-pressed="${room.rules.rounds === 1}" class="${room.rules.rounds === 1 ? "selected" : ""}">东风场</button><button data-length="2" aria-pressed="${room.rules.rounds === 2}" class="${room.rules.rounds === 2 ? "selected" : ""}">半庄 · 东南场</button></div><div class="actions"><button id="sort-seats">拖动调整顺序</button></div></div>` : ""}
-      <div class="actions"><button id="record" class="primary">记一局</button><button id="finish">结束牌局</button></div>`
+      <div class="score-grid">${room.scores.map((score, seat) => `<div class="seat ${room.dealerSelected !== false && room.dealer === seat ? "dealer" : ""}"><p>${room.dealerSelected === false ? "" : windTile("東南西北"[(seat - room.dealer + n) % n])}${esc(seatName(seat))}${room.dealerSelected !== false && room.dealer === seat ? '<span class="badge">庄</span>' : ""}${seat === room.mySeat ? " · 你" : ""}</p><strong>${score.toLocaleString()}</strong><span ${settingUp ? "hidden" : ""} class="${score >= room.rules.start ? "positive" : "negative"}">${score >= room.rules.start ? "+" : ""}${(score - room.rules.start).toLocaleString()}</span>${settingUp ? (!room.members[seat] ? `<button data-add="${seat}">填写玩家</button>` : seat !== room.mySeat ? `<button class="quiet-button" data-remove="${seat}">更换玩家</button>` : "") : ""}</div>`).join("")}</div>
+      ${settingUp ? `<div class="pre-game"><div class="choice-row"><button data-length="1" aria-pressed="${room.rules.rounds === 1}" class="${room.rules.rounds === 1 ? "selected" : ""}">东风场</button><button data-length="2" aria-pressed="${room.rules.rounds === 2}" class="${room.rules.rounds === 2 ? "selected" : ""}">半庄 · 东南场</button></div><div class="actions"><button id="sort-seats">调整座位</button><button id="pick-dealer" ${missing ? "disabled" : ""} class="${!missing && preparing ? "primary" : ""}">${room.dealerSelected === false ? "选择起庄玩家" : "更改起庄玩家"}</button></div></div>` : ""}
+      <div class="actions"><button id="record" class="${preparing ? "" : "primary"}">记一局</button><button id="finish">结束牌局</button></div>`
       }
     </div>
     <div class="card circles">
@@ -434,6 +463,7 @@ function renderRoom() {
     .forEach(
       (b) =>
         (b.onclick = () =>
+          Number(b.dataset.length) !== room.rules.rounds &&
           task(() =>
             command({ action: "set-length", rounds: Number(b.dataset.length) }),
           )),
@@ -472,6 +502,7 @@ function renderRoom() {
             title: "填写线下玩家",
             body: '<form id="add-player"><label>玩家昵称<input id="player-name" maxlength="24" required></label><div class="actions"><button class="primary" data-submit>保存</button></div></form>',
           });
+          $("#player-name").focus();
           $("#add-player").onsubmit = (e) => {
             e.preventDefault();
             task(async () => {
@@ -485,46 +516,22 @@ function renderRoom() {
           };
         }),
     );
-  if (!room.finished && !room.history.length) {
-    const b = document.createElement("button");
-    b.textContent =
-      room.dealerSelected === false ? "选择起庄玩家" : "更改起庄玩家";
-    $("#room .pre-game .actions").append(b);
-    b.onclick = () => {
-      modal({
-        title: "选择起庄玩家",
-        body: room.members
-          .map((m, i) =>
-            m ? `<button data-dealer="${i}">${esc(m.name)}</button>` : "",
-          )
-          .join(""),
-      });
-      $("#modal")
-        .querySelectorAll("[data-dealer]")
-        .forEach(
-          (el) =>
-            (el.onclick = () =>
-              task(async () => {
-                await command({
-                  action: "set-dealer",
-                  seat: Number(el.dataset.dealer),
-                });
-                $("#modal").close();
-              })),
-        );
-    };
-  }
+  if ($("#pick-dealer")) $("#pick-dealer").onclick = openDealer;
   if ($("#record")) {
-    $("#record").disabled = room.dealerSelected === false;
+    $("#record").disabled = !!missing || room.dealerSelected === false;
     $("#record").onclick = () => openRecord();
   }
-  if ($("#undo"))
+  if ($("#undo")) {
+    const last = room.history.at(-1);
     $("#undo").onclick = () =>
       confirmAction(
-        "撤回最近记录？",
-        "恢复这一条记录之前的点数、本场、庄家和供托。",
+        last.kind === "finish" ? "撤回结束操作？" : "撤回最近记录？",
+        last.kind === "finish"
+          ? "恢复到结束前的牌桌，保留已记的每一局。"
+          : `${roundLabel(last.hand, n)} · ${last.honba} 本场 · ${esc(last.description)}。撤回后恢复此前的点数、庄家和供托。`,
         "undo",
       );
+  }
   if ($("#finish"))
     $("#finish").onclick = () =>
       confirmAction(
@@ -572,10 +579,17 @@ async function command(body, version = room.version) {
   );
 }
 function confirmAction(title, text, action) {
+  const label =
+    action === "undo"
+      ? "确认撤回"
+      : action === "finish"
+        ? "确认结束"
+        : "确认移出";
   modal({
     title,
-    body: `<p class="muted">${text}</p><button id="confirm-action" data-submit class="primary">确认</button>`,
+    body: `<p class="muted">${text}</p><div class="actions"><button id="cancel-action">取消</button><button id="confirm-action" data-submit class="primary">${label}</button></div>`,
   });
+  $("#cancel-action").onclick = () => $("#modal").close();
   $("#confirm-action").onclick = () =>
     task(async () => {
       await command(typeof action === "string" ? { action } : action);
@@ -585,8 +599,9 @@ function confirmAction(title, text, action) {
 function deleteGame(target) {
   modal({
     title: "删除这张牌局？",
-    body: `<p>${target.history.length ? "整桌逐局记录和相关统计将一并删除，所有成员都将看不到这张桌。" : "这张空桌将从所有成员的牌桌列表中移除。"}删除后不能恢复。</p><button id="confirm-delete" data-submit>删除牌局</button>`,
+    body: `<p>${target.history.length ? "整桌逐局记录和相关统计将一并删除，所有成员都将看不到这张桌。" : "这张空桌将从所有成员的牌桌列表中移除。"}删除后不能恢复。</p><div class="actions"><button id="cancel-delete">取消</button><button id="confirm-delete" data-submit>删除牌局</button></div>`,
   });
+  $("#cancel-delete").onclick = () => $("#modal").close();
   $("#confirm-delete").onclick = () =>
     task(async () => {
       await api("/api/rooms/" + target.id + "/events", {
@@ -604,80 +619,98 @@ function deleteGame(target) {
       $("#modal").close();
     });
 }
+function openDealer() {
+  const { version, members, mySeat } = room;
+  if (members.some((m) => !m)) return;
+  modal({
+    title: "选择起庄玩家",
+    body: `<p class="muted">起庄玩家坐东，其他人按当前顺序轮转。</p>
+      <div class="dealer-choices">${members
+        .map(
+          (m, i) =>
+            `<button data-dealer="${i}" data-submit><span class="order-number">${i + 1}</span>${esc(m.name)}${i === mySeat ? " · 你" : ""}</button>`,
+        )
+        .join("")}</div>`,
+  });
+  $("#modal")
+    .querySelectorAll("[data-dealer]")
+    .forEach((el) => {
+      el.onclick = () =>
+        task(async () => {
+          await command(
+            { action: "set-dealer", seat: Number(el.dataset.dealer) },
+            version,
+          );
+          $("#modal").close();
+          $("#record")?.focus({ preventScroll: true });
+          $("#record")?.scrollIntoView({ block: "nearest" });
+        });
+    });
+}
 function openSeatOrder() {
-  const version = room.version,
-    members = [...room.members];
-  let order = members.map((_, i) => i),
+  const { version, members, mySeat } = room;
+  const full = members.every(Boolean);
+  let draft = seatDraft(members),
     drag = null;
   modal({
-    title: "调整座位顺序",
-    body: '<p class="muted">按出牌顺序排列，拖动整行，保存后选择起庄玩家。</p><div id="seat-order"></div><button id="save-seat-order" data-submit class="primary">保存顺序</button>',
+    title: "调整座位",
+    body: `<div class="between order-help"><span>点两个名字换位，或拖动左侧把手</span>
+      <button class="text-button" id="reset-seats">重置</button></div>
+      <div id="seat-order"></div>
+      <p id="seat-feedback" role="status"></p>
+      <div class="actions order-actions"><button id="cancel-seats">取消</button><button id="save-seat-order" data-submit class="primary"></button></div>`,
   });
-  const list = $("#seat-order");
-  const draw = () => {
+  const list = $("#seat-order"),
+    save = $("#save-seat-order");
+  const draw = (focus) => {
+    const { picked, changed, order, hint } = draft;
     list.innerHTML = order
-      .map(
-        (seat, i) =>
-          `<div class="order-seat" data-position="${i}" data-seat="${seat}"><span class="order-number">${i + 1}</span><span>${esc(members[seat]?.name || "空位")}</span><span class="drag-seat" aria-hidden="true">⠿<small>拖动</small></span><button type="button" data-up="${i}" ${i === 0 ? "disabled" : ""} aria-label="上移${esc(members[seat]?.name || "空位")}">↑</button></div>`,
-      )
+      .map((seat, i) => {
+        const name = esc(members[seat]?.name || "空位");
+        return `<div class="order-seat${picked === i ? " picked" : ""}" data-position="${i}" data-seat="${seat}">
+        <span class="drag-seat" aria-hidden="true"><svg viewBox="0 0 16 24"><path d="M5 5h.1M11 5h.1M5 12h.1M11 12h.1M5 19h.1M11 19h.1"/></svg></span>
+        <button class="swap-seat" data-swap="${i}" aria-pressed="${picked === i}" title="${name}">
+          <span class="order-number">${i + 1}</span><span class="order-name">${name}</span>${seat === mySeat ? "<small>你</small>" : ""}
+        </button>
+        <button data-up="${i}" ${i ? "" : "disabled"} aria-label="上移${name}">↑</button>
+        <button data-down="${i}" ${i === order.length - 1 ? "disabled" : ""} aria-label="下移${name}">↓</button>
+      </div>`;
+      })
       .join("");
-    list.querySelectorAll("[data-up]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          if (drag) return;
-          const i = Number(b.dataset.up);
-          [order[i - 1], order[i]] = [order[i], order[i - 1]];
-          draw();
-        }),
-    );
+    $("#reset-seats").disabled = !changed && picked < 0;
+    $("#seat-feedback").textContent = hint || "从上到下按出牌顺序排列";
+    save.textContent = !changed ? "完成" : full ? "保存并选庄" : "保存座次";
+    save.disabled = picked >= 0 || $("#modal").dataset.stale === "true";
+    if (focus) list.querySelector(focus)?.focus({ preventScroll: true });
   };
-  const move = (e) => {
-    if (!drag || e.pointerId !== drag.pointer) return;
-    const dy = Math.max(
-      drag.rects[0].top - drag.rects[drag.from].top,
-      Math.min(
-        e.clientY - drag.y,
-        drag.rects.at(-1).top - drag.rects[drag.from].top,
-      ),
-    );
-    const center =
-      (drag.rects[drag.from].top + drag.rects[drag.from].bottom) / 2 + dy;
-    drag.to = drag.rects.reduce(
-      (best, r, i) =>
-        Math.abs((r.top + r.bottom) / 2 - center) <
-        Math.abs((drag.rects[best].top + drag.rects[best].bottom) / 2 - center)
-          ? i
-          : best,
-      0,
-    );
-    drag.rows.forEach((row, i) => {
-      let offset = 0;
-      if (i === drag.from) offset = dy;
-      else if (drag.from < drag.to && i > drag.from && i <= drag.to)
-        offset = drag.rects[i - 1].top - drag.rects[i].top;
-      else if (drag.from > drag.to && i >= drag.to && i < drag.from)
-        offset = drag.rects[i + 1].top - drag.rects[i].top;
-      row.style.transform = `translateY(${offset}px)`;
-    });
-  };
-  const end = (e, cancel = false) => {
-    if (!drag || e.pointerId !== drag.pointer) return;
-    const { from, to, pointer } = drag;
-    drag = null;
-    if (list.hasPointerCapture(pointer)) list.releasePointerCapture(pointer);
-    if (!cancel && from !== to) {
-      const [seat] = order.splice(from, 1);
-      order.splice(to, 0, seat);
-    }
-    list.classList.remove("is-dragging");
-    draw();
+  list.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b || drag || busy) return;
+    const i = Number(b.closest(".order-seat").dataset.position);
+    const swap = b.hasAttribute("data-swap"),
+      up = b.hasAttribute("data-up");
+    const dest = swap ? i : i + (up ? -1 : 1);
+    draft = editSeat(draft, members, swap ? "pick" : "move", i, dest);
+    const key =
+      swap || dest === 0 || dest === members.length - 1
+        ? "swap"
+        : up
+          ? "up"
+          : "down";
+    draw(`[data-${key}="${dest}"]`);
   };
   list.onpointerdown = (e) => {
-    if (e.target.closest("button") || !e.isPrimary || e.button !== 0) return;
-    const row = e.target.closest(".order-seat");
-    if (!row) return;
+    if (
+      !e.target.closest(".drag-seat") ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      busy ||
+      drag
+    )
+      return;
     e.preventDefault();
     const rows = [...list.children],
+      row = e.target.closest(".order-seat"),
       from = rows.indexOf(row);
     drag = {
       from,
@@ -688,24 +721,51 @@ function openSeatOrder() {
       rects: rows.map((r) => r.getBoundingClientRect()),
     };
     row.classList.add("dragging");
-    list.classList.add("is-dragging");
     list.setPointerCapture(e.pointerId);
   };
-  list.onpointermove = move;
+  list.onpointermove = (e) => {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    const { to, offsets } = seatDrag(drag.rects, drag.from, e.clientY - drag.y);
+    if (to !== drag.to)
+      $("#seat-feedback").textContent = "松开移到第 " + (to + 1) + " 位";
+    drag.to = to;
+    drag.rows.forEach((row, i) => {
+      row.style.transform = `translateY(${offsets[i]}px)`;
+    });
+  };
+  const end = (e, cancel = false) => {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    const { from, to, pointer } = drag;
+    drag = null;
+    if (list.hasPointerCapture(pointer)) list.releasePointerCapture(pointer);
+    if (!cancel) draft = editSeat(draft, members, "move", from, to);
+    draw();
+  };
   list.onpointerup = (e) => end(e);
   list.onpointercancel = (e) => end(e, true);
   list.onlostpointercapture = (e) => end(e, true);
+  $("#reset-seats").onclick = () => {
+    if (drag || busy) return;
+    draft = editSeat(draft, members, "reset");
+    draw('[data-swap="0"]');
+  };
+  $("#cancel-seats").onclick = () => $("#modal").close();
   draw();
-  $("#save-seat-order").onclick = () => {
-    if (!drag)
-      task(async () => {
-        await command({ action: "reorder", order }, version);
-        $("#modal").close();
-      });
+  save.onclick = () => {
+    if (drag || draft.picked >= 0 || busy) return;
+    if (!draft.changed) return $("#modal").close();
+    task(async () => {
+      await command({ action: "reorder", order: draft.order }, version);
+      if ($("#modal").open && save.isConnected) {
+        if (full) openDealer();
+        else $("#modal").close();
+      }
+    });
   };
 }
 function openRecord() {
   const recordVersion = room.version;
+  recordDraft = { winners: new Map(), tenpai: [], method: "win" };
   ronWinners = new Set();
   recordLoser = -1;
   offender = -1;
@@ -717,7 +777,17 @@ function openRecord() {
   document.querySelectorAll("[data-result]").forEach(
     (b) =>
       (b.onclick = () => {
-        recordKind = b.dataset.result;
+        if (b.getAttribute("aria-pressed") === "true") return;
+        if (["win", "tsumo", "ron"].includes(recordKind))
+          recordDraft.method = recordKind;
+        if (recordKind === "draw")
+          recordDraft.tenpai = [
+            ...document.querySelectorAll(
+              '[data-tenpai-seat][aria-pressed="true"]',
+            ),
+          ].map((b) => Number(b.dataset.tenpaiSeat));
+        recordKind =
+          b.dataset.result === "win" ? recordDraft.method : b.dataset.result;
         recordFields();
       }),
   );
@@ -805,6 +875,7 @@ function recordFields() {
       },
     ]),
   );
+  if (forms.size) recordDraft.winners = forms;
   const win = ["win", "tsumo", "ron"].includes(kind);
   document.querySelectorAll("[data-result]").forEach((b) => {
     const selected = b.dataset.result === (win ? "win" : kind);
@@ -834,10 +905,10 @@ function recordFields() {
   $("#record-fields").innerHTML = win
     ? `<h2 class="record-question">谁和牌了？</h2><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-winner-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div><div id="method-choice"><h3>怎么和的？</h3><div class="choice-row"><button type="button" data-method="tsumo">自摸</button><button type="button" data-method="ron">荣和</button></div></div><div id="loser-choice"><h3>谁放铳了？</h3><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-loser-seat="${s}">${esc(seatName(s))}</button>`).join("")}</div></div><div id="winning-details">${room.members.map((m, s) => winnerInputs(s, true)).join("")}</div>`
     : kind === "draw"
-      ? `<h2 class="record-question">谁听牌了？</h2><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-tenpai-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div>`
+      ? `<h2 class="record-question">谁听牌了？</h2><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-tenpai-seat="${s}" aria-pressed="${recordDraft.tenpai.includes(s)}">${esc(seatName(s))}</button>`).join("")}</div>`
       : '<h2 class="record-question">途中流局</h2><p>保留供托与庄家，增加一本场。</p>';
   if (win) {
-    forms.forEach((v, seat) => {
+    recordDraft.winners.forEach((v, seat) => {
       const el = document.querySelector(`.winner[data-seat="${seat}"]`);
       el.dataset.han = v.han;
       el.dataset.fu = v.fu;
@@ -922,7 +993,8 @@ function previewEvent() {
     const num = (x) => x.toLocaleString();
     $("#preview").innerHTML =
       `${view.penalty ? `<h3>诈胡赔付明细</h3>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}　<b>${num(t.total)} 点</b></p>`).join("")}` : ""}${view.winning ? `<h3>每人最终支付</h3><table class="payment-table"><thead><tr><th>玩家</th><th>基础点数</th><th>本场加点</th><th>最终支付</th></tr></thead><tbody>${view.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${num(r.base)}</td><td>+${num(r.bonus)}</td><td><b>${num(r.total)}</b></td></tr>`).join("")}</tbody></table>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}：${num(t.base)} + ${num(t.bonus)} = <b>${num(t.total)}</b></p>`).join("")}${view.potIncome ? `<p>供托收入：${esc(view.potName)} 领取 ${num(view.potIncome)} 点</p>` : ""}` : ""}<h3>本局收支</h3>${view.rows.map((r) => `<div class="line"><span>${esc(r.name)}${r.riichi ? ` · 立直支出 ${num(r.riichi)}` : ""}</span><b class="${r.positive ? "positive" : "negative"}">${r.value > 0 ? "+" : ""}${num(r.value)}</b></div>`).join("")}<div class="next-round">${view.next.finished ? "记分后：本场结束，查看总成绩" : "记分后：" + roundLabel(view.next.hand, room.rules.players) + " · <b>" + view.next.honba + " 本场</b><br>" + esc(view.next.dealerName) + " · " + view.next.label}</div>`;
-    $("#record-form [data-submit]").disabled = false;
+    $("#record-form [data-submit]").disabled =
+      busy || $("#modal").dataset.stale === "true";
   } catch (e) {
     $("#preview").textContent = e.message;
     $("#record-form [data-submit]").disabled = true;
@@ -1010,11 +1082,12 @@ async function refreshActiveRoom() {
   refreshingRoom = true;
   try {
     const latest = await api(`/api/rooms/${id}${follow ? "?follow=1" : ""}`);
-    if (room?.id !== id || followRoom !== follow) return;
+    if (room?.id !== id || followRoom !== follow || busy || $("#modal").open)
+      return;
     if (latest.id !== id || latest.version > room.version)
       remember(latest, follow);
   } catch (e) {
-    if (e.status === 404 && room?.id === id) {
+    if (e.status === 404 && room?.id === id && !busy && !$("#modal").open) {
       room = null;
       localStorage.removeItem("riichi-room");
       past = await api("/api/rooms");
@@ -1030,14 +1103,15 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("focus", refreshActiveRoom);
 
-let fuForm = {
+const defaultFu = () => ({
   closed: true,
   method: "ron",
   special: "normal",
   pair: 0,
   wait: 0,
   melds: [],
-};
+});
+let fuForm = defaultFu();
 $("#fu-tab").onclick = () => {
   tab("fu");
   renderFu();
@@ -1052,7 +1126,7 @@ function renderFu() {
   const choices = (key, values) =>
     `<div class="choice-row">${values.map(([v, label]) => `<button data-fu-key="${key}" data-fu-value='${JSON.stringify(v)}' class="${fuForm[key] === v ? "selected" : ""}" aria-pressed="${fuForm[key] === v}">${label}</button>`).join("")}</div>`;
   $("#fu").innerHTML =
-    `<div class="fu-summary fu-result" aria-live="polite">${r ? `<div><strong>${r.fu}符</strong><p>${r.raw}符 · ${fuForm.special === "normal" ? "向上取整" : "固定符数"}</p></div><button id="use-fu" class="primary">用这个符数查点</button>` : esc(error)}</div><div class="grid"><div class="card"><h2>选择牌型</h2>${choices(
+    `<div class="fu-summary fu-result" aria-live="polite">${r ? `<div><strong>${r.fu}符</strong><p>${r.raw}符 · ${fuForm.special === "normal" ? "向上取整" : "固定符数"}</p></div><button id="use-fu" class="primary">用这个符数查点</button>` : esc(error)}</div><div class="grid"><div class="card"><div class="between"><h2>选择牌型</h2><button class="text-button" id="reset-fu">重置算符</button></div>${choices(
       "method",
       [
         ["ron", "荣和"],
@@ -1096,13 +1170,17 @@ function renderFu() {
             )}<button id="add-meld" ${fuForm.melds.length === 4 ? "disabled" : ""}>添加刻子 / 杠子</button>`
         : ""
     }</div><div class="card"><h2>符数明细</h2>${r ? `${r.items.map((x) => `<div class="line"><span>${x.label}</span><strong>+${x.value}符</strong></div>`).join("")}` : esc(error)}</div></div>`;
+  $("#reset-fu").onclick = () => {
+    fuForm = defaultFu();
+    redrawChoice($("#reset-fu"), renderFu);
+  };
   $("#fu")
     .querySelectorAll("[data-fu-key]")
     .forEach(
       (b) =>
         (b.onclick = () => {
           fuForm[b.dataset.fuKey] = JSON.parse(b.dataset.fuValue);
-          renderFu();
+          redrawChoice(b, renderFu);
         }),
     );
   $("#fu")
@@ -1113,7 +1191,7 @@ function renderFu() {
           fuForm.melds[Number(b.dataset.meld)].type = b.dataset.value;
           if (["openTriplet", "openKan"].includes(b.dataset.value))
             fuForm.closed = false;
-          renderFu();
+          redrawChoice(b, renderFu);
         }),
     );
   $("#fu")
@@ -1124,7 +1202,7 @@ function renderFu() {
           fuForm.melds[Number(b.dataset.terminal)].terminal = JSON.parse(
             b.dataset.value,
           );
-          renderFu();
+          redrawChoice(b, renderFu);
         }),
     );
   $("#fu")
@@ -1144,6 +1222,9 @@ function renderFu() {
         fuForm.melds.push({ type: "openTriplet", terminal: false });
       }
       renderFu();
+      const newMeld = document.querySelector(".fu-meld:last-of-type");
+      newMeld?.scrollIntoView({ block: "nearest" });
+      newMeld?.querySelector("button")?.focus({ preventScroll: true });
     };
   const use = $("#use-fu");
   if (use)
@@ -1342,10 +1423,14 @@ async function renderMe(cachedGames) {
             gameButton(g),
         )
         .join("") ||
-      '<p class="empty">没有符合条件的牌桌。可以切换月份或清除筛选。</p>';
+      (games.length
+        ? `<div class="empty">没有符合条件的牌桌。${!filters.all ? '<button class="text-button" id="widen">跨月查找</button>' : ""}</div>`
+        : '<div class="empty">还没有牌桌。<button class="text-button" id="first-game">去开桌</button></div>');
+    if ($("#widen")) $("#widen").onclick = () => change({ all: true });
+    if ($("#first-game")) $("#first-game").onclick = () => task(goHome);
     if (rows.length > filters.limit) {
       const more = document.createElement("button");
-      more.textContent = "加载更多";
+      more.textContent = `再看 ${Math.min(16, rows.length - filters.limit)} 场 · 还剩 ${rows.length - filters.limit} 场`;
       more.className = "more";
       more.onclick = () => {
         filters.limit += 16;

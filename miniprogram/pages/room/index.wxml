@@ -33,20 +33,27 @@
 </block>
 <block wx:else>
 <view class="round-status ink-panel"><image class="mist" src="/art/mist.jpg" mode="scaleToFill" aria-hidden="true"/>
+<block wx:if="{{preparing}}">
+  <view class="setup-progress">{{members.length-missing}} / {{members.length}} 人</view>
+  <view><view class="repeat-label">{{missing?'还差 '+missing+' 人':'请选择起庄玩家'}}</view>
+  <view class="small">{{missing?'扫码入桌，或点空位填写玩家':'按出牌顺序排好座位，庄家坐东'}}</view></view>
+</block>
+<block wx:else>
 <view class="honba-number">{{room.honba}}<text> 本场</text>
 </view>
 <view>
 <view class="repeat-label">{{status.label}}</view>
 <view class="dealer-label">{{room.dealerSelected===false?'待选择起庄玩家':'庄家 · '+status.dealerName}}</view>
 </view>
+</block>
 </view>
 <view class="small"><view class="riichi-stick" aria-hidden="true"></view>供托 {{room.pot}}根</view>
 <view class="row">
 <view wx:for="{{members}}" wx:key="seat" class="seat {{item.dealer?'dealer':''}}">
 <image wx:if="{{item.avatar}}" src="{{item.avatar}}" class="avatar"/>
-<view><text wx:if="{{room.dealerSelected!==false}}" class="wind-tile {{item.dealer?'east':''}}">{{item.dealer?'東':item.wind}}</text>{{item.name || '空位'}} {{item.dealer?'庄':''}}</view>
+<view><text wx:if="{{room.dealerSelected!==false}}" class="wind-tile {{item.dealer?'east':''}}">{{item.dealer?'東':item.wind}}</text>{{item.name || '空位'}}{{item.seat===room.mySeat?' · 你':''}} {{item.dealer?'庄':''}}</view>
 <view class="score">{{item.score}}</view>
-<view class="{{item.delta>=0?'positive':'negative'}}">{{item.delta>=0?'+':''}}{{item.delta}}</view>
+<view wx:if="{{room.history.length}}" class="{{item.delta>=0?'positive':'negative'}}">{{item.delta>=0?'+':''}}{{item.delta}}</view>
 <button wx:if="{{!room.history.length && item.empty}}" data-seat="{{item.seat}}" bindtap="add">填写玩家</button>
 <button wx:if="{{!room.history.length && !item.empty && item.seat!==room.mySeat}}" data-seat="{{item.seat}}" bindtap="removePlayer">更换玩家</button>
 </view>
@@ -56,19 +63,21 @@
 <button data-rounds="1" bindtap="length" class="{{room.rules.rounds===1?'selected':''}}">东风场</button>
 <button data-rounds="2" bindtap="length" class="{{room.rules.rounds===2?'selected':''}}">半庄 · 东南场</button>
 </view>
-<button bindtap="sortSeats">拖动调整顺序</button>
-<button bindtap="selectDealer">选择起庄玩家</button>
-<view wx:if="{{choosingDealer}}" class="choice-grid">
-<button wx:for="{{members}}" wx:key="seat" data-seat="{{item.seat}}" bindtap="chooseDealerSeat" disabled="{{loading}}">{{item.name}} 起庄</button>
+<view class="toolbar">
+<button bindtap="sortSeats" disabled="{{loading}}">调整座位</button>
+<button bindtap="selectDealer" class="{{!missing && preparing?'primary':''}}" disabled="{{loading || missing>0}}">{{choosingDealer?'收起选庄':room.dealerSelected===false?'选择起庄玩家':'更改起庄玩家'}}</button>
+</view>
+<view id="choose-dealer" wx:if="{{choosingDealer}}" class="choice-grid">
+<button wx:for="{{members}}" wx:key="seat" data-seat="{{item.seat}}" bindtap="chooseDealerSeat" disabled="{{loading}}">{{index+1}} · {{item.name}}{{item.seat===room.mySeat?" · 你":""}} 起庄</button>
 </view>
 </block>
-<button bindtap="share">扫码入桌</button>
-<button open-type="share">发送邀请</button>
-<button class="primary" bindtap="record" disabled="{{room.dealerSelected===false || loading}}">记一局</button>
+<view class="toolbar"><button bindtap="share" loading="{{qrLoading}}" disabled="{{qrLoading}}">扫码入桌</button>
+<button open-type="share">发送邀请</button></view>
+<button class="{{preparing?'':'primary'}}" bindtap="record" disabled="{{missing>0 || room.dealerSelected===false || loading}}">记一局</button>
 <button disabled="{{loading}}" bindtap="finish">结束牌局</button>
 </block>
 </view>
-<view class="card" wx:if="{{qr}}">
+<view id="invite-qr" class="card" wx:if="{{qr}}">
 <image class="qr" src="{{qr}}"/>
 <button bindtap="closeQr">收起</button>
 </view>
@@ -185,18 +194,27 @@
 </view>
 </block>
 <view wx:if="{{sorting}}" class="sort-overlay">
-<view class="card">
-<view class="heading">拖动调整座位顺序</view>
-<view class="small">按出牌顺序拖动整行，保存后选择起庄玩家</view>
-<view wx:for="{{seatOrder}}" wx:key="seat" wx:for-index="orderIndex" class="order-seat {{dragging===orderIndex?'dragging':''}}" style="transform:translateY({{item.offset}}px)" data-index="{{orderIndex}}" catchtouchstart="dragStart" catchtouchmove="dragMove" catchtouchend="dragEnd" catchtouchcancel="dragCancel">
-<text class="order-number">{{orderIndex+1}}</text>
-<text>{{item.name}}{{item.seat===room.mySeat?' · 你':''}}</text>
-<view class="drag-handle">⠿<view>拖动</view>
-</view>
-<button data-index="{{orderIndex}}" catchtouchstart="noop" bindtap="sortUp" disabled="{{orderIndex===0}}">↑</button>
-</view>
-<button bindtap="saveOrder" disabled="{{loading}}">保存顺序</button>
-<button bindtap="cancelOrder">取消</button>
-</view>
+  <view class="card">
+    <view class="heading">调整座位</view>
+    <view class="between">
+      <view class="small">点两个名字换位，或拖动左侧把手</view>
+      <button class="plain" bindtap="resetSeats" disabled="{{loading || (!orderChanged && picked<0)}}">重置</button>
+    </view>
+    <view wx:for="{{seatOrder}}" wx:key="seat" wx:for-index="orderIndex" class="order-seat {{dragging===orderIndex?'dragging':''}} {{picked===orderIndex?'picked':''}}" style="transform:translateY({{item.offset}}px)">
+      <view class="drag-handle" data-index="{{orderIndex}}" catchtouchstart="dragStart" catchtouchmove="dragMove" catchtouchend="dragEnd" catchtouchcancel="dragCancel" aria-hidden="true">⠿</view>
+      <button class="swap-seat" data-index="{{orderIndex}}" bindtap="swapSeat" aria-pressed="{{picked===orderIndex}}">
+        <text class="order-number">{{orderIndex+1}}</text>
+        <text class="order-name">{{item.name}}</text>
+        <text wx:if="{{item.seat===room.mySeat}}" class="small">你</text>
+      </button>
+      <button data-index="{{orderIndex}}" bindtap="sortUp" disabled="{{orderIndex===0}}" aria-label="上移{{item.name}}">↑</button>
+      <button data-index="{{orderIndex}}" bindtap="sortDown" disabled="{{orderIndex===seatOrder.length-1}}" aria-label="下移{{item.name}}">↓</button>
+    </view>
+    <view class="order-hint" aria-live="polite">{{orderHint}}</view>
+    <view class="toolbar">
+      <button bindtap="cancelOrder" disabled="{{loading}}">取消</button>
+      <button class="primary" bindtap="saveOrder" loading="{{loading}}" disabled="{{loading || picked>=0 || dragging>=0}}">{{!orderChanged?'完成':missing?'保存座次':'保存并选庄'}}</button>
+    </view>
+  </view>
 </view>
 </view>

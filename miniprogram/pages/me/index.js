@@ -117,6 +117,8 @@ themedPage(Page, wx, {
         .reverse();
       this.setData({
         profile,
+        loaded: true,
+        hasGames: games.length > 0,
         reviewTables: games.filter((g) => g.reviewCount).length,
         stats,
         months,
@@ -128,6 +130,9 @@ themedPage(Page, wx, {
     } catch (e) {
       if (epoch === this.epoch) error(e);
     }
+  },
+  firstGame() {
+    wx.switchTab({ url: "/pages/room/index" });
   },
   openHistory(e) {
     wx.setStorageSync("roomId", e.currentTarget.dataset.id);

@@ -62,7 +62,10 @@
         <text class="{{item.net>=0?'positive':'negative'}}">{{item.netText}} ›</text>
       </button>
     </block>
-    <button wx:if="{{count>limit}}" bindtap="more">加载更多</button>
-    <view wx:if="{{!count}}" class="empty">没有符合条件的牌桌。可以切换月份或清除筛选。</view>
+    <button wx:if="{{count>limit}}" bindtap="more">再看 {{count-limit>16?16:count-limit}} 场 · 还剩 {{count-limit}} 场</button>
+    <view wx:if="{{!count && loaded}}" class="empty">
+      <block wx:if="{{hasGames}}">没有符合条件的牌桌。<button wx:if="{{!all}}" class="plain" data-key="all" bindtap="filter">跨月查找</button></block>
+      <block wx:else>还没有牌桌。<button class="plain" bindtap="firstGame">去开桌</button></block>
+    </view>
   </view>
 </view>

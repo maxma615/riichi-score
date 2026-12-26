@@ -1,5 +1,14 @@
 <view class="page {{theme}}">
 <view class="title">记一局</view>
+<view class="card" wx:if="{{blocked}}">
+  <view>{{blocked}}</view>
+  <button class="primary" bindtap="backToTable">返回牌桌</button>
+</view>
+<view class="card" wx:elif="{{!room}}">
+  <view>{{loadError||'正在读取牌桌…'}}</view>
+  <button wx:if="{{loadError}}" bindtap="load">重新加载</button>
+</view>
+<block wx:else>
 <view class="card">
 <view class="record-status ink-panel"><image class="mist" src="/art/mist.jpg" mode="scaleToFill" aria-hidden="true"/>
 <text>{{room.honba}} 本场</text>
@@ -102,4 +111,5 @@
 <view wx:if="{{error}}">{{error}}</view>
 <button class="primary" bindtap="save" disabled="{{saving || !preview}}" loading="{{saving}}">确认记分</button>
 </view>
+</block>
 </view>
