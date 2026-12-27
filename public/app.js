@@ -434,7 +434,16 @@ function renderRoom() {
       ${preparing ? `<div class="round-status setup-progress" role="status"><strong>${n - missing}<small> / ${n} 人</small></strong><div><b>${missing ? "还差 " + missing + " 人" : "请选择起庄玩家"}</b><span>${missing ? "扫码入桌，或点空位填写玩家" : "按出牌顺序排好座位，庄家坐东"}</span></div></div>` : `<div class="round-status"><strong>${room.honba}<small> 本场</small></strong><div><b>${esc(status.label)}</b><span>${room.dealerSelected === false ? "待选择起庄玩家" : "庄家 · " + esc(status.dealerName)}</span></div></div>`}
       <p class="muted stick-row">${riichiStickSvg()}<span>供托 ${room.pot} 根 · ${room.rules.kiriage ? "切上满贯" : "不切上满贯"} · ${room.rules.kazoe ? "累计役满" : "13番起三倍满"}</span></p>
       ${match.rule ? `<p class="match-rule${match.inExtra ? " extra" : ""}">${match.rule}</p>` : ""}
-      <div class="score-grid">${room.scores.map((score, seat) => `<div class="seat ${room.dealerSelected !== false && room.dealer === seat ? "dealer" : ""}"><p>${room.dealerSelected === false ? "" : windTile("東南西北"[(seat - room.dealer + n) % n])}${esc(seatName(seat))}${room.dealerSelected !== false && room.dealer === seat ? '<span class="badge">庄</span>' : ""}${seat === room.mySeat ? '<span class="self-sign">你</span>' : ""}</p><strong>${score.toLocaleString()}</strong><span ${settingUp ? "hidden" : ""} class="${score >= room.rules.start ? "positive" : "negative"}">${score >= room.rules.start ? "+" : ""}${(score - room.rules.start).toLocaleString()}</span>${settingUp ? (!room.members[seat] ? `<button data-add="${seat}">填写玩家</button>` : seat !== room.mySeat ? `<button class="quiet-button" data-remove="${seat}">更换玩家</button>` : "") : ""}</div>`).join("")}</div>
+      <div class="score-grid">${(() => {
+        const maxS = Math.max(1, ...room.scores.map((x) => Math.max(0, x)));
+        return room.scores
+          .map((score, seat) => {
+            const pct = Math.max(4, Math.min(100, Math.round((Math.max(0, score) / maxS) * 100)));
+            const isLead = !settingUp && score === maxS && room.scores.some((x) => x !== score);
+            return `<div class="seat ${room.dealerSelected !== false && room.dealer === seat ? "dealer" : ""}${isLead ? " leading" : ""}"><p>${room.dealerSelected === false ? "" : windTile("東南西北"[(seat - room.dealer + n) % n])}${esc(seatName(seat))}${room.dealerSelected !== false && room.dealer === seat ? '<span class="badge">庄</span>' : ""}${seat === room.mySeat ? '<span class="self-sign">你</span>' : ""}</p><strong>${score.toLocaleString()}</strong><span ${settingUp ? "hidden" : ""} class="seat-delta ${score >= room.rules.start ? "positive" : "negative"}">${score >= room.rules.start ? "+" : ""}${(score - room.rules.start).toLocaleString()}</span>${settingUp ? (!room.members[seat] ? `<button data-add="${seat}">填写玩家</button>` : seat !== room.mySeat ? `<button class="quiet-button" data-remove="${seat}">更换玩家</button>` : "") : `<span class="seat-bar" aria-hidden="true"><i class="${score >= room.rules.start ? "is-pos" : "is-neg"}" data-pct="${pct}"></i></span>`}</div>`;
+          })
+          .join("");
+      })()}</div>
       ${settingUp ? `<div class="pre-game"><div class="choice-row"><button data-length="1" aria-pressed="${room.rules.rounds === 1}" class="${room.rules.rounds === 1 ? "selected" : ""}">东风场</button><button data-length="2" aria-pressed="${room.rules.rounds === 2}" class="${room.rules.rounds === 2 ? "selected" : ""}">半庄 · 东南场</button></div><div class="actions"><button id="sort-seats">调整座位</button><button id="pick-dealer" ${missing ? "disabled" : ""} class="${!missing && preparing ? "primary" : ""}">${room.dealerSelected === false ? "选择起庄玩家" : "更改起庄玩家"}</button></div></div>` : ""}
       <div class="actions"><button id="record" class="${preparing ? "" : "primary"}">${metricIconSvg("plus")}<span>记一局</span></button><button id="finish">${metricIconSvg("flag")}<span>结束牌局</span></button></div>`
       }
@@ -462,6 +471,11 @@ function renderRoom() {
         '<p class="muted">记下第一局后，这里会显示每家的收支。</p>'
       }</div>
     <div class="card room-management"><h2>牌局管理</h2><div class="actions">${room.history.length ? '<button id="undo">撤回最近记录</button>' : ""}<button id="delete-room" class="delete-button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>删除牌局</button></div></div>`;
+  $("#room")
+    .querySelectorAll("[data-pct]")
+    .forEach((el) => {
+      el.style.width = el.dataset.pct + "%";
+    });
   const revealHand = (index) => {
     const details = $("#hand-" + index);
     details.open = true;
@@ -1698,8 +1712,8 @@ async function renderMe(cachedGames) {
 
   me.innerHTML = `<div class="between page-heading me-header"><h1 class="ledger-title">战绩</h1></div>
     <section class="filter-dock" aria-label="战绩筛选">
-      <div class="filter-row">
-        <div class="time-pills">
+      <div class="filter-toolbar">
+        <div class="seg-group time-pills">
           <button type="button" data-range="month">按月</button>
           <button type="button" data-range="30d">近30天</button>
           <button type="button" data-range="90d">近90天</button>
@@ -1710,11 +1724,12 @@ async function renderMe(cachedGames) {
           <button type="button" id="stats-month" aria-label="选择月份"></button>
           <button type="button" data-step="1" aria-label="下个月">›</button>
         </div>
-      </div>
-      <div class="filter-row">
-        <button type="button" data-players="0">全部桌型</button>
-        <button type="button" data-players="4">${tableModeSvg(4)}<span>四麻</span></button>
-        <button type="button" data-players="3">${tableModeSvg(3)}<span>三麻</span></button>
+        <span class="filter-sep" aria-hidden="true"></span>
+        <div class="seg-group players-pills">
+          <button type="button" data-players="0">全部桌型</button>
+          <button type="button" data-players="4">${tableModeSvg(4)}<span>四麻</span></button>
+          <button type="button" data-players="3">${tableModeSvg(3)}<span>三麻</span></button>
+        </div>
         <button type="button" id="refine" class="filter-refine-btn" aria-controls="search-tools">${metricIconSvg("filter")}<span>更多筛选</span></button>
       </div>
       <div id="search-tools" hidden>

@@ -3,38 +3,44 @@
 
 const A = 'aria-hidden="true"';
 
+function sculptedTile(x, y, ch, isEast = false) {
+  const depthCls = isEast ? "svg-tile-depth-east" : "svg-tile-depth";
+  const faceCls = isEast ? "svg-tile-east" : "svg-tile-face";
+  const charCls = isEast ? "svg-tile-char-east" : "svg-tile-char";
+  return `<g transform="translate(${x} ${y})">
+    <rect x="0" y="2.5" width="26" height="31" rx="3.5" class="${depthCls}"/>
+    <rect x="0" y="0" width="26" height="31" rx="3.5" class="${faceCls}"/>
+    <text x="13" y="20.5" text-anchor="middle" class="${charCls}">${ch}</text>
+  </g>`;
+}
+
 export function heroTableSvg(players, rounds) {
   const start = players === 4 ? "25,000" : "35,000";
-  const roundBadge = rounds === 1 ? "東" : "東南";
-  const northSeat =
-    players === 4
-      ? `<g transform="translate(148 8)">
-          <rect width="24" height="28" rx="3" class="svg-tile-face"/>
-          <text x="12" y="19" text-anchor="middle" class="svg-tile-char">北</text>
-        </g>`
-      : "";
+  const roundBadge = rounds === 1 ? "EAST · 東風" : "HANCHAN · 半荘";
+  const northSeat = players === 4 ? sculptedTile(167, 6, "北", false) : "";
   const westX = players === 4 ? 76 : 92;
-  const southX = players === 4 ? 220 : 204;
-  return `<svg class="hero-diagram" viewBox="0 0 320 138" ${A}>
-    <rect x="64" y="18" width="192" height="102" rx="6" class="svg-mat-outer"/>
-    <rect x="114" y="42" width="92" height="54" rx="4" class="svg-mat-well"/>
-    <rect x="140" y="54" width="40" height="6" rx="2" class="svg-stick-body"/>
-    <circle cx="160" cy="57" r="1.8" class="svg-stick-dot"/>
-    <text x="160" y="75" text-anchor="middle" class="svg-mat-score">${start}</text>
-    <text x="160" y="88" text-anchor="middle" class="svg-mat-sub">${roundBadge} · ${players}P</text>
+  const southX = players === 4 ? 258 : 242;
+  return `<svg class="hero-diagram" viewBox="0 0 360 156" ${A}>
+    <!-- Subtle architectural corner registration hairlines -->
+    <path d="M52 24v-8h8M308 24v-8h-8M52 132v8h8M308 132v8h-8" class="svg-reg-mark"/>
+    <!-- Tabletop mat & recessed center well -->
+    <rect x="60" y="20" width="240" height="116" rx="6" class="svg-mat-outer"/>
+    <rect x="116" y="44" width="128" height="68" rx="4" class="svg-mat-well"/>
+    <!-- Subtle compass guide hairlines -->
+    <line x1="180" y1="38" x2="180" y2="44" class="svg-reg-mark"/>
+    <line x1="180" y1="112" x2="180" y2="118" class="svg-reg-mark"/>
+    <line x1="108" y1="78" x2="116" y2="78" class="svg-reg-mark"/>
+    <line x1="244" y1="78" x2="252" y2="78" class="svg-reg-mark"/>
+    <!-- 1000-pt Riichi stick in center well -->
+    <rect x="156" y="55" width="48" height="6.5" rx="1.8" class="svg-stick-body"/>
+    <circle cx="180" cy="58.25" r="1.9" class="svg-stick-dot"/>
+    <!-- Sculpted tabular starting score -->
+    <text x="180" y="83" text-anchor="middle" class="svg-mat-score">${start}</text>
+    <text x="180" y="99" text-anchor="middle" class="svg-mat-sub">${roundBadge} · ${players}P</text>
     ${northSeat}
-    <g transform="translate(${westX} 55)">
-      <rect width="24" height="28" rx="3" class="svg-tile-face"/>
-      <text x="12" y="19" text-anchor="middle" class="svg-tile-char">西</text>
-    </g>
-    <g transform="translate(${southX} 55)">
-      <rect width="24" height="28" rx="3" class="svg-tile-face"/>
-      <text x="12" y="19" text-anchor="middle" class="svg-tile-char">南</text>
-    </g>
-    <g transform="translate(148 102)">
-      <rect width="24" height="28" rx="3" class="svg-tile-east"/>
-      <text x="12" y="19" text-anchor="middle" class="svg-tile-char-east">東</text>
-    </g>
+    ${sculptedTile(westX, 61, "西", false)}
+    ${sculptedTile(southX, 61, "南", false)}
+    ${sculptedTile(167, 116, "東", true)}
   </svg>`;
 }
 
@@ -42,16 +48,16 @@ export function tableModeSvg(players) {
   return players === 4
     ? `<svg class="vis-icon vis-table" viewBox="0 0 28 24" ${A}>
         <rect x="7" y="5" width="14" height="14" rx="2" class="svg-stroke"/>
-        <rect x="12" y="1" width="4" height="3" rx="0.8" class="svg-fill-muted"/>
-        <rect x="12" y="20" width="4" height="3" rx="0.8" class="svg-fill-accent"/>
-        <rect x="2" y="10" width="3" height="4" rx="0.8" class="svg-fill-muted"/>
-        <rect x="23" y="10" width="3" height="4" rx="0.8" class="svg-fill-muted"/>
+        <rect x="12" y="1" width="4" height="2.8" rx="0.8" class="svg-fill-muted"/>
+        <rect x="12" y="20.2" width="4" height="2.8" rx="0.8" class="svg-fill-accent"/>
+        <rect x="2" y="10" width="2.8" height="4" rx="0.8" class="svg-fill-muted"/>
+        <rect x="23.2" y="10" width="2.8" height="4" rx="0.8" class="svg-fill-muted"/>
       </svg>`
     : `<svg class="vis-icon vis-table" viewBox="0 0 28 24" ${A}>
         <rect x="7" y="5" width="14" height="14" rx="2" class="svg-stroke"/>
-        <rect x="12" y="20" width="4" height="3" rx="0.8" class="svg-fill-accent"/>
-        <rect x="2" y="10" width="3" height="4" rx="0.8" class="svg-fill-muted"/>
-        <rect x="23" y="10" width="3" height="4" rx="0.8" class="svg-fill-muted"/>
+        <rect x="12" y="20.2" width="4" height="2.8" rx="0.8" class="svg-fill-accent"/>
+        <rect x="2" y="10" width="2.8" height="4" rx="0.8" class="svg-fill-muted"/>
+        <rect x="23.2" y="10" width="2.8" height="4" rx="0.8" class="svg-fill-muted"/>
       </svg>`;
 }
 
@@ -200,24 +206,25 @@ export function pairDiagramSvg(pair) {
 }
 
 export function rankDonutSvg(bars, avg) {
-  const r = 30;
+  const r = 33;
   const C = 2 * Math.PI * r;
   let offset = 0;
   const rings = bars
     .filter((b) => b.count > 0)
     .map((b) => {
       const len = (b.pct / 100) * C;
-      const dash = `${Math.max(0.5, len - 1.5).toFixed(2)} ${(C - Math.max(0.5, len - 1.5)).toFixed(2)}`;
-      const seg = `<circle cx="40" cy="40" r="${r}" class="donut-seg donut-seg-${b.place}" stroke-dasharray="${dash}" stroke-dashoffset="${(-offset).toFixed(2)}"/>`;
+      const gap = bars.filter((x) => x.count > 0).length > 1 ? 1.8 : 0;
+      const dash = `${Math.max(0.5, len - gap).toFixed(2)} ${(C - Math.max(0.5, len - gap)).toFixed(2)}`;
+      const seg = `<circle cx="42" cy="42" r="${r}" class="donut-seg donut-seg-${b.place}" stroke-dasharray="${dash}" stroke-dashoffset="${(-offset).toFixed(2)}"/>`;
       offset += len;
       return seg;
     })
     .join("");
-  return `<svg class="rank-donut" viewBox="0 0 80 80" ${A}>
-    <circle cx="40" cy="40" r="${r}" class="donut-track"/>
-    <g transform="rotate(-90 40 40)">${rings}</g>
-    <text x="40" y="38" text-anchor="middle" class="donut-avg">${avg}</text>
-    <text x="40" y="51" text-anchor="middle" class="donut-sub">均顺</text>
+  return `<svg class="rank-donut" viewBox="0 0 84 84" ${A}>
+    <circle cx="42" cy="42" r="${r}" class="donut-track"/>
+    <g transform="rotate(-90 42 42)">${rings}</g>
+    <text x="42" y="40" text-anchor="middle" class="donut-avg">${avg}</text>
+    <text x="42" y="53.5" text-anchor="middle" class="donut-sub">均顺</text>
   </svg>`;
 }
 
@@ -228,58 +235,60 @@ export function themePreviewSvg(id) {
       line: "#ddd6c8",
       ink: "#1c302b",
       muted: "#6e756e",
-      accent: "#205444",
-      seal: "#a83523",
+      accent: "#1e5645",
+      seal: "#b03a28",
       tile: "#fffef9",
     },
     gemini: {
       bg: "#ffffff",
-      line: "#dadce0",
-      ink: "#202124",
+      line: "#e2e5ea",
+      ink: "#1a1c1e",
       muted: "#5f6368",
       accent: "#1a73e8",
       seal: "#1a73e8",
-      tile: "#f8f9fa",
+      tile: "#f8faff",
     },
     claude: {
-      bg: "#faf9f5",
+      bg: "#faf8f4",
       line: "#e5dfd5",
-      ink: "#141413",
+      ink: "#181715",
       muted: "#6c6a64",
-      accent: "#cc785c",
-      seal: "#cc785c",
-      tile: "#f2ede3",
+      accent: "#c46c4e",
+      seal: "#c46c4e",
+      tile: "#ffffff",
     },
     linear: {
-      bg: "#0c0d0f",
-      line: "#262830",
-      ink: "#f7f8f8",
+      bg: "#0b0c0e",
+      line: "#23252f",
+      ink: "#f5f6f8",
       muted: "#8a8f98",
-      accent: "#5e6ad2",
-      seal: "#828fff",
-      tile: "#16171c",
+      accent: "#6c78e0",
+      seal: "#9fa8ff",
+      tile: "#161820",
     },
     supabase: {
-      bg: "#121212",
-      line: "#2c2c2c",
+      bg: "#111212",
+      line: "#272b29",
       ink: "#ededed",
-      muted: "#9a9a9a",
+      muted: "#969c99",
       accent: "#3ecf8e",
       seal: "#3ecf8e",
-      tile: "#1c1c1c",
+      tile: "#191e1c",
     },
   };
   const p = palettes[id] || palettes.ink;
-  return `<svg class="theme-preview-svg" viewBox="0 0 144 72" stroke="none" ${A}>
-    <rect x="0.5" y="0.5" width="143" height="71" rx="4" fill="${p.bg}" stroke="${p.line}" stroke-width="1"/>
-    <line x1="10" y1="20" x2="134" y2="20" stroke="${p.line}" stroke-width="1"/>
-    <rect x="10" y="7" width="32" height="6" rx="2" fill="${p.ink}" stroke="none"/>
-    <rect x="114" y="6" width="20" height="8" rx="2" fill="${p.accent}" stroke="none"/>
-    <polyline points="10,56 32,48 52,52 72,36 92,40 106,29" fill="none" stroke="${p.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="10" y1="49" x2="106" y2="49" stroke="${p.line}" stroke-width="1" stroke-dasharray="2 2"/>
-    <rect x="114" y="28" width="20" height="26" rx="3" fill="${p.tile}" stroke="${p.line}" stroke-width="1"/>
-    <text x="124" y="45" text-anchor="middle" fill="${p.seal}" stroke="none" font-size="11" font-weight="700">東</text>
-    <rect x="10" y="61" width="44" height="4" rx="1" fill="${p.muted}" stroke="none" opacity="0.45"/>
-    <rect x="60" y="61" width="28" height="4" rx="1" fill="${p.accent}" stroke="none" opacity="0.55"/>
+  return `<svg class="theme-preview-svg" viewBox="0 0 144 74" stroke="none" ${A}>
+    <rect x="0.5" y="0.5" width="143" height="73" rx="4" fill="${p.bg}" stroke="${p.line}" stroke-width="1"/>
+    <line x1="10" y1="20" x2="134" y2="20" stroke="${p.line}" stroke-width="0.8"/>
+    <rect x="10" y="8" width="28" height="4.5" rx="1.5" fill="${p.ink}" stroke="none"/>
+    <rect x="114" y="7" width="20" height="6.5" rx="1.5" fill="${p.accent}" stroke="none"/>
+    <polyline points="10,56 32,47 52,51 72,35 92,39 104,28" fill="none" stroke="${p.accent}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="104" cy="28" r="2.2" fill="${p.accent}" stroke="none"/>
+    <line x1="10" y1="49" x2="104" y2="49" stroke="${p.line}" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <rect x="113" y="29" width="21" height="27" rx="3" fill="${p.line}" stroke="none" opacity="0.45"/>
+    <rect x="113" y="27" width="21" height="27" rx="3" fill="${p.tile}" stroke="${p.line}" stroke-width="1"/>
+    <text x="123.5" y="44.5" text-anchor="middle" fill="${p.seal}" stroke="none" class="svg-preview-char">東</text>
+    <rect x="10" y="63" width="38" height="3" rx="1" fill="${p.muted}" stroke="none" opacity="0.4"/>
+    <rect x="54" y="63" width="26" height="3" rx="1" fill="${p.accent}" stroke="none" opacity="0.55"/>
   </svg>`;
 }

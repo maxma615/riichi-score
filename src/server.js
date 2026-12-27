@@ -270,6 +270,11 @@ export function createApp({
         "/art/gemini-tiles.svg": ["public/art/gemini-tiles.svg", "image/svg+xml"],
         "/app.js": ["public/app.js", "text/javascript"],
         "/visuals.js": ["public/visuals.js", "text/javascript"],
+        "/fonts/plus-jakarta-sans.woff2": ["public/fonts/plus-jakarta-sans.woff2", "font/woff2"],
+        "/fonts/jetbrains-mono.woff2": ["public/fonts/jetbrains-mono.woff2", "font/woff2"],
+        "/fonts/noto-serif-sc-600.woff2": ["public/fonts/noto-serif-sc-600.woff2", "font/woff2"],
+        "/fonts/noto-sans-sc-400.woff2": ["public/fonts/noto-sans-sc-400.woff2", "font/woff2"],
+        "/fonts/noto-sans-sc-500.woff2": ["public/fonts/noto-sans-sc-500.woff2", "font/woff2"],
         "/account-name.js": ["public/account-name.js", "text/javascript"],
         "/style.css": ["public/style.css", "text/css"],
         "/art/sparrow.webp": ["public/art/sparrow.webp", "image/webp"],
@@ -293,6 +298,11 @@ export function createApp({
         delete files["/art/gemini-tiles.svg"];
         delete files["/app.js"];
         delete files["/visuals.js"];
+        delete files["/fonts/plus-jakarta-sans.woff2"];
+        delete files["/fonts/jetbrains-mono.woff2"];
+        delete files["/fonts/noto-serif-sc-600.woff2"];
+        delete files["/fonts/noto-sans-sc-400.woff2"];
+        delete files["/fonts/noto-sans-sc-500.woff2"];
         delete files["/account-name.js"];
         delete files["/style.css"];
         delete files["/art/sparrow.webp"];
@@ -307,7 +317,7 @@ export function createApp({
       }
       if (!files[url.pathname]) throw new HttpError(404, "页面不存在");
       const [file, type] = files[url.pathname];
-      res.writeHead(200, { "Content-Type": type.startsWith("image/") ? type : `${type}; charset=utf-8` });
+      res.writeHead(200, { "Content-Type": type.startsWith("image/") || type.startsWith("font/") ? type : `${type}; charset=utf-8` });
       const content = readFileSync(path.join(root, file));
       res.end(
         type === "text/html"
