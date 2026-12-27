@@ -1,5 +1,11 @@
 # 独立日麻记分：上海 ECS 部署
 
+## 2026-12-27 Google DESIGN.md 扁平改版、自托管字体与多维战绩上线
+
+[网页记分站](https://riichi.yougui.online/riichi/) 已更新至 `61c79ba`（`main` 与 `maxma615/milkfish` 同步），沿用 `13e7393` 一致的运行依赖（`package-lock.json` SHA-256 相同）。仅重建 `score` 服务容器，独立数据卷 `yougui-riichi_score_data` 与 `APP_MODE=score` 保持不变，未做历史迁移。当前镜像 `yougui-riichi-score:61c79ba`（`sha256:b970e47f1b62f9d53d60d6e6b3389a4c675152c366c3aba73f9cb273878cf94b`）并标记 `latest`，保留 `13e7393` 与此前标签供回滚。`current` 指向 `/srv/riichi-score/releases/61c79ba`。
+
+ECS 隔离容器（0.25 CPU / 256 MiB / `--network=none`，无生产数据挂载）通过 106 项检查；上线后 `yougui-riichi-score` 为 `healthy`（重启次数 0），`yougui-caddy-1`、`yougui-app-1`、`yougui-photo-cleanup-1`、`yougui-db-1` 容器 ID 与启动时间均未改变，`/srv/yougui/config/backups-disabled` 保留。公网 HTTPS 逐字节核对 10 份脚本、样式、SVG 模块及 5 份自托管 WOFF2 字体全部一致；健康接口 200、匿名牌桌 401、联机页与接口 410；只读移动端浏览器实测 4 组自托管字体、5 套主题切换持久化、符番速查（3番40符 = 5,200）与算符牌组图例均通过，0 报错、0 横向溢出，未在生产创建测试账号或牌桌。未发布联机服务或提交微信审核。
+
 ## 2026-12-27 战绩分析与紧凑布局
 
 [网页记分站](https://riichi.yougui.online/riichi/) 已更新至 `13e7393`，沿用 `80fb49d` 的运行依赖。只重建记分容器，独立数据卷不变，未做历史迁移。当前镜像为 `yougui-riichi-score:13e7393`，同时标记 latest，保留原版镜像标签。容器已通过健康检查，重启计数为零，禁备份标记、有归及网关容器未变。未发布微信或联机服务。
