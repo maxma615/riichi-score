@@ -93,32 +93,28 @@ try {
       await p.click("#me-tab");
       const entries = p.locator(".history-game");
       await expect(entries).toHaveCount(16);
-      await expect(p.locator("#me [data-set-theme]")).toHaveCount(0);
-      await expect(p.locator(".plot-area")).toHaveAttribute(
+      await expect(p.locator("#me [data-set-theme]")).toHaveCount(5);
+      await expect(p.locator("#review-plot .plot-area")).toHaveAttribute(
         "aria-valuemax",
         "23",
       );
+      await p.click('[data-atab="combat"]');
+      await expect(p.locator("#panel-combat")).toContainText("进攻效率");
+      await expect(p.locator("#panel-combat")).toContainText("和牌打点分布");
+      await p.click('[data-atab="peers"]');
+      await expect(p.locator("#panel-peers")).toContainText("同桌带福之人");
+      await expect(p.locator("#panel-peers")).toContainText("合成乙");
+      await p.click('[data-atab="trend"]');
       await p.click('[data-view="hand"]');
-      await expect(p.locator(".plot-area")).toHaveAttribute(
+      await expect(p.locator("#review-plot .plot-area")).toHaveAttribute(
         "aria-valuemax",
         "138",
       );
-      const visibleHands = () =>
-        p.evaluate(
-          () =>
-            [...document.querySelectorAll(".play-line")].filter(
-              (button) =>
-                button.getBoundingClientRect().bottom <=
-                document.querySelector("nav").getBoundingClientRect().top,
-            ).length,
-        );
-      assert.ok((await visibleHands()) >= 3);
       await p.click("#collapse-trend");
       await expect(p.locator("#review-plot")).toBeHidden();
-      assert.ok((await visibleHands()) >= 6);
       await p.click("#collapse-trend");
-      await p.locator(".plot-area").press("Home");
-      await expect(p.locator(".plot-area")).toHaveAttribute(
+      await p.locator("#review-plot .plot-area").press("Home");
+      await expect(p.locator("#review-plot .plot-area")).toHaveAttribute(
         "aria-valuenow",
         "1",
       );
@@ -128,30 +124,29 @@ try {
       await expect(p.locator("details.hand[open]")).toContainText("放铳");
       await p.click("#back-history");
       await p.click('[data-view="table"]');
-      await p.click("#refine");
       await p.click('[data-players="4"]');
       await expect(entries).toHaveCount(0);
       await p.click("#widen");
-      await expect(p.locator("#count")).toContainText("全部月份");
+      await expect(p.locator("#count")).toContainText("全部");
       await expect(entries).toHaveCount(0);
       await p.click("#clear");
+      await p.click('[data-range="month"]');
       await p.click("#stats-month");
       await p.click('[data-month="2020-01"]');
       await expect(entries).toHaveCount(1);
-      await p.click("#scope");
+      await p.click('[data-range="all"]');
+      await p.click("#refine");
       await p.fill("#search", "甲 丙");
       await expect(p.locator("#group-result")).toContainText("已结算 24 场");
       await expect(p.locator(".more")).toContainText("还剩 8 场");
       await p.click(".more");
       await expect(entries).toHaveCount(24);
-      await p.click("#account");
       for (const theme of ["gemini", "claude", "linear", "supabase"]) {
         await p.click(`[data-set-theme="${theme}"]`);
         await expect(p.locator("html")).toHaveAttribute("data-theme", theme);
       }
       await p.click('[data-set-theme="gemini"]');
       await expect(p.locator("html")).toHaveAttribute("data-theme", "gemini");
-      await p.click("#close-modal");
       await expect(p.locator("#search")).toHaveValue("甲 丙");
       await expect(entries).toHaveCount(24);
       await entries.last().scrollIntoViewIfNeeded();

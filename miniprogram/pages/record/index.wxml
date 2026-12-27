@@ -1,4 +1,4 @@
-<view class="page {{theme}}">
+<view class="page {{theme}} record-page">
 <view class="title">记一局</view>
 <view class="card" wx:if="{{blocked}}">
   <view>{{blocked}}</view>
@@ -128,7 +128,13 @@
 </view>
 <view wx:if="{{preview}}" class="next-round">{{details.next.finished?'本场结束 · '+details.next.result:(details.next.extension||'记分后')+' · '+details.next.round+' · '+details.next.honba+' 本场 · '+details.next.dealerName+' '+details.next.label}}</view>
 <view wx:if="{{error}}">{{error}}</view>
-<button class="primary" bindtap="save" disabled="{{saving || !preview}}" loading="{{saving}}">确认记分</button>
+</view>
+<view class="record-bar">
+  <view class="record-bar-info">
+    <view class="record-bar-title {{error?'negative':''}}">{{preview?(details.next.finished?'本场结束':details.next.round+' · '+details.next.honba+'本场'):(error||'请选择本局结果')}}</view>
+    <view class="small">{{preview?'上滑可核对完整支付明细':'完成后即可提交'}}</view>
+  </view>
+  <button class="primary" bindtap="save" disabled="{{saving || !preview}}" loading="{{saving}}">确认记分</button>
 </view>
 </block>
 </view>

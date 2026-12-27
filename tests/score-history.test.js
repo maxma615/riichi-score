@@ -211,4 +211,115 @@ for (const [channel, model] of Object.entries({ web, mini })) {
       assert.equal(model.reviewModel([], true).count, 0);
     },
   );
+  test(
+    channel + " 多维分析涵盖时段/场长筛选、攻防打点、庄闲对比、三四麻分顺位与牌友直接荣和交锋",
+    () => {
+      const now = Date.parse("2026-12-27T12:00:00Z");
+      const h4 = [
+        {
+          hand: 0,
+          honba: 0,
+          before: { dealer: 0 },
+          kind: "win",
+          event: {
+            kind: "win",
+            method: "ron",
+            loser: 1,
+            winners: [{ seat: 0, han: 5, fu: 30 }],
+            riichi: [0],
+          },
+          delta: [12000, -12000, 0, 0],
+          createdAt: "2026-12-20T10:00:00Z",
+        },
+        {
+          hand: 0,
+          honba: 1,
+          before: { dealer: 0 },
+          kind: "win",
+          event: {
+            kind: "win",
+            method: "ron",
+            loser: 0,
+            winners: [{ seat: 2, han: 3, fu: 30 }],
+            riichi: [0],
+          },
+          delta: [-4900, 0, 4900, 0],
+          createdAt: "2026-12-20T10:05:00Z",
+        },
+        {
+          hand: 1,
+          honba: 0,
+          before: { dealer: 1 },
+          kind: "draw",
+          event: { kind: "draw", tenpai: [0, 1], riichi: [] },
+          delta: [1500, 1500, -1500, -1500],
+          createdAt: "2026-12-20T10:10:00Z",
+        },
+      ];
+      const h3 = [
+        {
+          hand: 0,
+          honba: 0,
+          before: { dealer: 1 },
+          kind: "win",
+          event: {
+            kind: "win",
+            method: "tsumo",
+            winners: [{ seat: 0, han: 2, fu: 30 }],
+          },
+          delta: [2000, -1000, -1000],
+          createdAt: "2026-10-01T10:00:00Z",
+        },
+      ];
+      const g4 = {
+        id: "r4",
+        players: 4,
+        rounds: 2,
+        mySeat: 0,
+        memberIds: ["u0", "u1", "u2", "u3"],
+        names: ["我", "甲", "乙", "丙"],
+        scores: [33600, 14500, 28400, 23500],
+        net: 8600,
+        hands: 3,
+        finished: true,
+        events: model.reviewEvents({ rules: { players: 4 }, history: h4 }, 0),
+        updatedAt: "2026-12-20T10:10:00Z",
+      };
+      const g3 = {
+        id: "r3",
+        players: 3,
+        rounds: 1,
+        mySeat: 0,
+        memberIds: ["u0", "u1", "u2"],
+        names: ["我", "甲", "乙"],
+        scores: [37000, 34000, 34000],
+        net: 2000,
+        hands: 1,
+        finished: true,
+        events: model.reviewEvents({ rules: { players: 3 }, history: h3 }, 0),
+        updatedAt: "2026-10-01T10:00:00Z",
+      };
+      assert.equal(model.gameRows([g4, g3], { days: 30, now }).length, 1);
+      assert.equal(model.gameRows([g4, g3], { rounds: 1 }).length, 1);
+      const allRows = model.gameRows([g4, g3]);
+      const rep = model.reviewModel(allRows, true, "mangan");
+      assert.equal(rep.rankSummary.mixed, true);
+      assert.equal(rep.rankSummary.p4.firstRate, "100%");
+      assert.equal(rep.rankSummary.p3.firstRate, "100%");
+      assert.equal(rep.combat.dealerVsChild.dealer.hands, 2);
+      assert.equal(rep.combat.dealerVsChild.dealer.maxStreak, 2);
+      assert.equal(rep.combat.dealerVsChild.child.hands, 2);
+      assert.equal(rep.combat.tiers.find((t) => t.id === "mangan").count, 1);
+      assert.equal(rep.combat.tiers.find((t) => t.id === "base").count, 1);
+      assert.equal(rep.entries.length, 1);
+      assert.equal(model.reviewModel(allRows, true, "reach").entries.length, 2);
+      assert.equal(model.reviewModel(allRows, true, "draw").entries.length, 1);
+      assert.equal(rep.preyPeer.name, "甲");
+      assert.equal(rep.preyPeer.directNet, 12000);
+      assert.equal(rep.nemesisPeer.name, "乙");
+      assert.equal(rep.nemesisPeer.directNet, -4900);
+      const single = model.reviewModel(model.gameRows([g4]), false);
+      assert.equal(single.points[0].x, 50);
+    },
+  );
 }

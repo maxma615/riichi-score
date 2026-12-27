@@ -413,8 +413,8 @@ function renderRoom() {
     <div class="card circles">
     ${
       hands.length > 1
-        ? `<div class="between"><h2>我的净点走势</h2><small>点柱形查看该局</small></div>
-    <div class="path" role="group" aria-label="选择一局查看明细">${path.values.map((v) => `<button data-hand="${v.index}" aria-label="第${v.index + 1}局 ${v.label} 累计${v.text}点" title="${v.label}　${v.text}"><span class="${tone(v.value)}"></span></button>`).join("")}</div>
+        ? `<div class="between"><h2>我的净点走势</h2><small>滑动或点击查看该局</small></div>
+    <div class="room-plot-wrap" id="room-plot"></div>
     <div class="between range"><small>累计最低 ${path.low}</small><small>累计最高 ${path.peak}</small></div>`
         : ""
     }<details class="round-sums" ${followRoom ? "open" : ""}><summary>每圈收支</summary><div class="scroll"><table><thead><tr><th>圈</th>${room.members.map((m, seat) => `<th>${esc(seatName(seat))}</th>`).join("")}</tr></thead><tbody>${circleRows()}</tbody></table></div></details></div>
@@ -442,16 +442,69 @@ function renderRoom() {
   $("#room")
     .querySelectorAll("[data-review-hand]")
     .forEach((b) => (b.onclick = () => revealHand(b.dataset.reviewHand)));
-  $("#room")
-    .querySelectorAll("[data-hand]")
-    .forEach((b) => {
-      const v = path.values[Number(b.dataset.hand)];
-      Object.assign(b.firstElementChild.style, {
-        top: v.top + "%",
-        height: v.height + "%",
+  if ($("#room-plot") && path.values.length > 1) {
+    const vals = path.values;
+    const coords =
+      "M0 " + path.zero + vals.map((v) => " L" + v.x + " " + v.y).join("");
+    $("#room-plot").innerHTML = `<div class="plot-area" role="slider" aria-label="本桌净点走势" aria-valuemin="1" aria-valuemax="${vals.length}" tabindex="0">
+      <svg stroke="none" class="trend-ink" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
+        <defs><linearGradient id="room-wash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
+        <path d="M0 25H100 M0 50H100 M0 75H100" class="plot-grid"/>
+        <path d="${coords} L100 100 L0 100Z" fill="url(#room-wash)"/>
+        <path d="M0 ${path.zero}H100" class="trend-zero"/>
+        <path d="${coords}" class="trend-line"/>
+      </svg>
+      <div class="plot-hits" role="group" aria-label="选择一局查看明细">${vals.map((v) => `<button type="button" class="plot-hit" data-hand="${v.index}" aria-label="第${v.index + 1}局 ${v.label} 累计${v.text}点"></button>`).join("")}</div>
+      <span class="plot-axis top">${path.peak}</span>
+      <span class="plot-axis bottom">${path.peak === path.low ? "" : path.low}</span>
+      <i class="plot-cursor"></i><i class="plot-dot"></i>
+    </div>
+    <button id="room-inspect" type="button"><span></span><b></b><span class="chevron">›</span></button>`;
+    const area = $("#room-plot .plot-area"),
+      inspect = $("#room-inspect");
+    let current = vals.length - 1;
+    const pick = (i) => {
+      current = Math.min(vals.length - 1, Math.max(0, i));
+      const v = vals[current];
+      area.style.setProperty("--x", v.x + "%");
+      area.style.setProperty("--y", v.y + "%");
+      area.setAttribute("aria-valuenow", current + 1);
+      inspect.firstElementChild.textContent =
+        v.label + (v.outcome ? " · " + v.outcome : "");
+      inspect.querySelector("b").textContent = `${v.change}（累计 ${v.text}）`;
+      inspect.querySelector("b").className = tone(v.delta);
+    };
+    const locate = (e) => {
+      const rect = area.getBoundingClientRect();
+      pick(Math.round(((e.clientX - rect.left) / rect.width) * vals.length) - 1);
+    };
+    area.onpointermove = (e) => {
+      if (e.buttons || e.pointerType === "mouse") locate(e);
+    };
+    area.onkeydown = (e) => {
+      const next = {
+        ArrowLeft: current - 1,
+        ArrowRight: current + 1,
+        Home: 0,
+        End: vals.length - 1,
+      }[e.key];
+      if (next != null) {
+        e.preventDefault();
+        pick(next);
+      }
+      if (e.key === "Enter") revealHand(vals[current].index);
+    };
+    inspect.onclick = () => revealHand(vals[current].index);
+    $("#room-plot")
+      .querySelectorAll("[data-hand]")
+      .forEach((b, idx) => {
+        b.onclick = () => {
+          pick(idx);
+          revealHand(Number(b.dataset.hand));
+        };
       });
-      b.onclick = () => revealHand(v.index);
-    });
+    pick(vals.length - 1);
+  }
   if ($("#back-history")) $("#back-history").onclick = () => showHistory(true);
   $("#back-home").onclick = () => task(goHome);
   $("#delete-room").onclick = () => deleteGame(room);
@@ -784,7 +837,7 @@ function openRecord() {
   recordKind = "win";
   modal({
     title: `${roundLabel(room.hand, room.rules.players)} · 记一局`,
-    body: `<div class="record-status"><b>${room.honba} 本场</b><span>${esc(roundStatus(room).label)} · 庄家 ${esc(roundStatus(room).dealerName)}</span></div><form id="record-form"><div class="choice-row result-types"><button type="button" data-result="win">和牌</button><button type="button" data-result="draw">荒牌流局</button><button type="button" data-result="abort">途中流局</button><button type="button" data-result="chombo">诈胡</button></div><div id="record-fields"></div><div id="riichi-field" class="divider"><p class="muted"><span class="riichi-stick" aria-hidden="true"></span>本局立直 · 每人1000点</p><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-riichi-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div></div><div id="preview"></div><div class="actions"><button class="primary" data-submit>确认记分</button></div></form>`,
+    body: `<div class="record-status"><b>${room.honba} 本场</b><span>${esc(roundStatus(room).label)} · 庄家 ${esc(roundStatus(room).dealerName)}</span></div><form id="record-form"><div class="choice-row result-types"><button type="button" data-result="win">和牌</button><button type="button" data-result="draw">荒牌流局</button><button type="button" data-result="abort">途中流局</button><button type="button" data-result="chombo">诈胡</button></div><div id="record-fields"></div><div id="riichi-field" class="divider"><p class="muted"><span class="riichi-stick" aria-hidden="true"></span>本局立直 · 每人1000点</p><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-riichi-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div></div><div id="preview"></div><div class="record-sticky"><div id="record-sticky-summary" class="record-sticky-summary"><strong>请选择本局结果</strong><span>实时预览将在下方同步</span></div><button class="primary" data-submit>确认记分</button></div></form>`,
   });
   document.querySelectorAll("[data-result]").forEach(
     (b) =>
@@ -1067,16 +1120,32 @@ function syncRecordChoices() {
   previewEvent();
 }
 function previewEvent() {
+  const sticky = $("#record-sticky-summary");
   try {
     const event = readEvent(),
       view = settlementView(room, event);
     const num = (x) => x.toLocaleString();
     $("#preview").innerHTML =
       `${view.penalty || view.nagashi ? `<h3>${view.nagashi ? "流局满贯支付" : "诈胡赔付明细"}</h3>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}　<b>${num(t.total)} 点</b></p>`).join("")}` : ""}${view.winning ? `<h3>每人最终支付</h3><table class="payment-table"><thead><tr><th>玩家</th><th>基础点数</th><th>本场加点</th><th>最终支付</th></tr></thead><tbody>${view.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${num(r.base)}</td><td>+${num(r.bonus)}</td><td><b>${num(r.total)}</b></td></tr>`).join("")}</tbody></table>${view.transfers.map((t) => `<p class="payment-transfer">${esc(t.fromName)} → ${esc(t.toName)}：${num(t.base)} + ${num(t.bonus)} = <b>${num(t.total)}</b></p>`).join("")}${view.potIncome ? `<p>供托收入：${esc(view.potName)} 领取 ${num(view.potIncome)} 点</p>` : ""}` : ""}<h3>本局收支</h3>${view.rows.map((r) => `<div class="line"><span>${esc(r.name)}${r.riichi ? ` · 立直支出 ${num(r.riichi)}` : ""}</span><b class="${r.positive ? "positive" : "negative"}">${r.value > 0 ? "+" : ""}${num(r.value)}</b></div>`).join("")}<div class="next-round">${view.next.finished ? "本场结束 · " + esc(view.next.result) : (view.next.extension ? view.next.extension + " · " : "记分后 · ") + roundLabel(view.next.hand, room.rules.players) + " · <b>" + view.next.honba + " 本场</b><br>" + esc(view.next.dealerName) + " · " + view.next.label}</div>`;
+    if (sticky) {
+      sticky.classList.remove("is-error");
+      const top = [...view.rows].sort((a, b) => b.value - a.value)[0];
+      const nextText = view.next.finished
+        ? "本场结束"
+        : roundLabel(view.next.hand, room.rules.players) +
+          " " +
+          view.next.honba +
+          "本场";
+      sticky.innerHTML = `<strong>${top && top.value ? `${esc(top.name)} ${signed(top.value)}` : "本局无点数变动"}</strong><span>${esc(nextText)} · 上滑可核对明细</span>`;
+    }
     $("#record-form [data-submit]").disabled =
       busy || $("#modal").dataset.stale === "true";
   } catch (e) {
     $("#preview").textContent = e.message;
+    if (sticky) {
+      sticky.classList.add("is-error");
+      sticky.innerHTML = `<strong>${esc(e.message)}</strong><span>完成后即可提交</span>`;
+    }
     $("#record-form [data-submit]").disabled = true;
   }
 }
@@ -1138,14 +1207,20 @@ function readEvent() {
 const currentMonth = () => localStamp().slice(0, 7);
 const filters = {
   month: currentMonth(),
+  range: "month",
   all: false,
   query: "",
   players: 0,
+  rounds: 0,
   status: "",
   limit: 16,
   byHand: false,
   focus: "",
+  refine: false,
+  compact: false,
   point: null,
+  analysisTab: "trend",
+  peerSort: "net",
 };
 let historyScroll = 0;
 renderQuick();
@@ -1340,19 +1415,7 @@ function renderFu() {
     };
 }
 $("#me-tab").onclick = () => showHistory();
-$("#account").onclick = openSettings;
-function openSettings() {
-  modal({
-    title: "我的设置",
-    body: `<div class="identity-line"><b>${esc(user?.name || "未登录")}</b>${user ? editProfileButton : '<button id="login-link">登录查看战绩</button>'}</div>${themePanel()}`,
-  });
-  if (user) $("#edit-profile").onclick = openEditProfile;
-  else
-    $("#login-link").onclick = () => {
-      $("#modal").close();
-      showHistory();
-    };
-}
+$("#account").onclick = () => showHistory();
 
 function openReview(id, index) {
   task(async () => {
@@ -1375,19 +1438,26 @@ function plotReview(model) {
   const { points, zero } = model;
   const host = $("#review-plot");
   if (!points.length) {
-    host.innerHTML = '<p class="empty">没有可显示的走势</p>';
+    host.innerHTML = '<p class="empty">当前筛选范围内没有可显示的走势。</p>';
     return;
   }
-  const coords =
-    "M0 " + zero + points.map((v) => " L" + v.x + " " + v.y).join("");
+  const single = points.length === 1;
+  const coords = single
+    ? `M0 ${zero} L50 ${points[0].y}`
+    : "M0 " + zero + points.map((v) => " L" + v.x + " " + v.y).join("");
+  const fillPath = single
+    ? ""
+    : `<path d="${coords} L100 100 L0 100Z" fill="url(#wash)"/>`;
   host.innerHTML = `<div class="plot-area" role="slider" aria-label="累计净点走势，左右方向键选取记录" aria-valuemin="1" aria-valuemax="${points.length}" tabindex="0">
     <svg stroke="none" class="trend-ink" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
-    <defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/></linearGradient></defs>
-    <path d="${coords} L100 100 L0 100Z" fill="url(#wash)"/>
+    <defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
+    <path d="M0 25H100 M0 50H100 M0 75H100" class="plot-grid"/>
+    ${fillPath}
     <path d="M0 ${zero}H100" class="trend-zero"/>
     <path d="${coords}" class="trend-line"/></svg>
     <span class="plot-axis top">${model.peak}</span><span class="plot-axis bottom">${model.peak === model.low ? "" : model.low}</span>
     <i class="plot-cursor"></i><i class="plot-dot"></i></div>
+    <div class="plot-dates"><span>${esc(model.startLabel)}</span><span>${esc(model.endLabel)}</span></div>
     <button id="inspect-point" aria-live="polite"><span></span><b></b><span class="chevron">›</span></button>`;
   const area = host.firstElementChild,
     inspect = $("#inspect-point");
@@ -1455,7 +1525,7 @@ function plotReview(model) {
   });
 }
 function handButton(v) {
-  return `<button class="play-line" data-history-room="${esc(v.id)}" ${v.index == null ? "" : 'data-index="' + v.index + '"'}><span>${esc(v.label)}<small>${esc(filters.all ? v.at.slice(0, 10) : v.at.slice(5))}</small></span><span><b>${esc(v.title)}</b><small>${esc(v.note)}</small></span><span><b class="${tone(v.delta)}">${v.change}</b><small>累计 ${v.total}</small></span></button>`;
+  return `<button class="play-line" data-history-room="${esc(v.id)}" ${v.index == null ? "" : 'data-index="' + v.index + '"'}><span>${esc(v.label)}<small>${esc(filters.range === "all" ? v.at.slice(0, 10) : v.at.slice(5))}</small></span><span><b>${esc(v.title)}</b><small>${esc(v.note)}</small></span><span><b class="${tone(v.delta)}">${v.change}</b><small>累计 ${v.total}</small></span></button>`;
 }
 
 function showHistory(restore = false) {
@@ -1470,14 +1540,16 @@ function tone(value) {
 }
 function gameButton(g, recent = false) {
   const key = recent ? "data-open" : "data-history-room";
+  const lengthLabel =
+    g.rounds === 1 ? "东风" : g.rounds === 2 ? "半庄" : "";
   return `<button class="${recent ? "recent-game" : "history-game"}" ${key}="${esc(g.id)}" data-live="${!g.finished}">
     <span class="place ${g.rank === 1 ? "first" : ""}">${g.rank ? g.rank + "位" : g.finished ? "结束" : recent ? "继续" : "查看"}</span>
-    <span class="game-copy"><span class="game-time" title="${esc(g.state)}">${esc(g.date.startsWith(currentMonth().slice(0, 4)) ? g.date.slice(5) : g.date) + " "}${esc(g.time)}　${g.players === 3 ? "三麻" : "四麻"} · ${g.hands}局${g.penalties ? " · 罚付" + g.penalties + "次" : ""}${recent && g.finished ? "" : " · " + esc(g.state.split(" · ")[0])}${g.reviewCount ? `<b class="negative"> · 待核对 ${g.reviewCount} 局</b>` : ""}</span><span class="names" title="${esc(g.namesText)}">${esc(g.namesText)}</span></span>
+    <span class="game-copy"><span class="game-time" title="${esc(g.state)}">${esc(g.date.startsWith(currentMonth().slice(0, 4)) ? g.date.slice(5) : g.date) + " "}${esc(g.time)}　${g.players === 3 ? "三麻" : "四麻"}${lengthLabel ? "·" + lengthLabel : ""} · ${g.hands}局${g.penalties ? " · 罚付" + g.penalties + "次" : ""}${recent && g.finished ? "" : " · " + esc(g.state.split(" · ")[0])}${g.reviewCount ? `<b class="negative"> · 待核对 ${g.reviewCount} 局</b>` : ""}</span><span class="names" title="${esc(g.namesText)}">${esc(g.namesText)}</span></span>
     <strong class="${tone(g.net)}">${g.netText}</strong><span class="chevron" aria-hidden="true">›</span></button>`;
 }
 const editProfileButton = `<button id="edit-profile" aria-haspopup="dialog">
 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>改昵称</button>`;
-function themePanel() {
+function themePanel(guest = false) {
   const selected = document.documentElement.dataset.theme || "ink";
   const choices = window.RIICHI_THEMES || [
     { id: "ink", name: "松间水墨", note: "宣纸 · 松绿" },
@@ -1486,7 +1558,7 @@ function themePanel() {
     { id: "linear", name: "Linear", note: "深空夜 · 紫蓝" },
     { id: "supabase", name: "Supabase", note: "夜翠桌 · 翡翠" },
   ];
-  return `<section class="card theme-panel" aria-label="界面主题">
+  return `<section class="card theme-panel theme-strip-card${guest ? " guest-theme" : ""}" aria-label="界面主题">
     <div class="between theme-panel-head"><h2>界面主题</h2><p id="theme-status" class="muted" role="status">点选即刻切换，保存于本机</p></div>
     <div class="theme-options">${choices
       .map(
@@ -1508,87 +1580,147 @@ function openEditProfile() {
     changed: accountNameChanged,
   });
 }
+function renderRankBlock(title, pack) {
+  if (!pack.total) return "";
+  return `<div class="rank-section">
+    <div class="rank-head"><span>${title}（${pack.total} 场完赛 · 均顺 <b>${pack.avg}</b>）</span><span>一位 <b>${pack.firstRate}</b> · 连对 <b>${pack.top2Rate}</b> · 避末 <b>${pack.lastAvoidRate}</b></span></div>
+    <div class="rank-bar-track">${pack.bars.map((b) => (b.count ? `<span class="rank-seg-${b.place}" data-pct="${b.pct}" title="${b.label} ${b.count}场 (${b.pct}%)"></span>` : "")).join("")}</div>
+    <div class="rank-legend">${pack.bars.map((b) => `<span><i class="rank-seg-${b.place}"></i>${b.label} <b>${b.count}</b> (${b.pct}%)</span>`).join("")}</div>
+  </div>`;
+}
 async function renderMe(cachedGames) {
   const me = $("#me");
   if (!user) {
-    me.innerHTML = `<div class="welcome login-intro"><h2>我的战绩</h2><p>登录后查看过去的牌桌和每月收支。</p></div><div id="login"></div>`;
+    me.innerHTML = `<div class="between page-heading guest-heading"><h1 class="ledger-title">我的</h1></div>
+      ${themePanel(true)}
+      <div class="welcome login-intro"><h2>我的战绩</h2><p>登录后查看过去的牌桌、走势与多维分析。</p></div><div id="login"></div>`;
     mountAccountName($("#login"), { api, changed: accountNameChanged });
     return;
   }
-  const [s, games] = await Promise.all([
-    api("/api/stats?month=" + filters.month),
-    cachedGames ?? api("/api/rooms?review=1"),
-  ]);
+  const games = cachedGames ?? (await api("/api/rooms?review=1"));
   past = games;
   if (!filters.initialized && games.length) {
     if (
       !games.some((g) =>
         localStamp(g.updatedAt ?? null).startsWith(filters.month),
       )
-    )
+    ) {
+      filters.range = "all";
       filters.all = true;
+    }
     filters.initialized = true;
   }
-  const [y, m] = filters.month.split("-");
-  const label = filters.month === currentMonth() ? "本月" : "该月";
-  const peer = (title, item) =>
-    `<div><small>${title}</small><p>${item ? esc(item.name) + ' <b class="' + tone(item.net) + '">' + signed(item.net) + "</b>" : "暂无"}</p></div>`;
-  me.innerHTML = `<div class="between page-heading report-heading"><h1 class="ledger-title">我的战绩</h1>
-  <div class="month-counter"><button data-step="-1" aria-label="上个月">‹</button><button id="stats-month" aria-label="选择月份"></button><button data-step="1" aria-label="下个月" ${filters.month >= currentMonth() ? "disabled" : ""}>›</button></div></div>
+  // Collect frequent peers across all user games for 1-tap filter chips.
+  const peerFreq = new Map();
+  for (const g of games) {
+    (g.names || []).forEach((name, idx) => {
+      if (idx === g.mySeat || !name || name === "空位") return;
+      peerFreq.set(name, (peerFreq.get(name) || 0) + 1);
+    });
+  }
+  const topPeers = [...peerFreq.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 6)
+    .map(([name]) => name);
+
+  me.innerHTML = `<div class="between page-heading me-header"><h1 class="ledger-title">我的战绩</h1>${editProfileButton}</div>
+    ${themePanel()}
+    <section class="card filter-dock" aria-label="战绩筛选">
+      <div class="filter-row">
+        <div class="time-pills">
+          <button type="button" data-range="month">按月</button>
+          <button type="button" data-range="30d">近30天</button>
+          <button type="button" data-range="90d">近90天</button>
+          <button type="button" data-range="all">全部</button>
+        </div>
+        <div class="month-nav-inline" id="month-nav">
+          <button type="button" data-step="-1" aria-label="上个月">‹</button>
+          <button type="button" id="stats-month" aria-label="选择月份"></button>
+          <button type="button" data-step="1" aria-label="下个月">›</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <button type="button" data-players="0">全部桌型</button>
+        <button type="button" data-players="4">四麻</button>
+        <button type="button" data-players="3">三麻</button>
+        <button type="button" id="refine" class="filter-refine-btn" aria-controls="search-tools">更多筛选</button>
+      </div>
+      <div id="search-tools" hidden>
+        <div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="搜索牌友" placeholder="搜牌友，多人用空格分隔" value="${esc(filters.query)}"></div>
+        ${topPeers.length ? `<div class="peer-quick-chips"><small>常打牌友：</small>${topPeers.map((n) => `<button type="button" data-quick-peer="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
+        <div class="filters">
+          <div class="choice-row">
+            <button type="button" data-rounds="0">全部场长</button>
+            <button type="button" data-rounds="2">半庄</button>
+            <button type="button" data-rounds="1">东风</button>
+          </div>
+          <div class="choice-row">
+            <button type="button" data-status="active">未结束</button>
+            <button type="button" data-status="finished">已结束</button>
+          </div>
+        </div>
+      </div>
+      <div id="active-filter-bar" class="filter-summary-bar" hidden><span id="group-result" role="status"></span><button type="button" id="clear">清除筛选</button></div>
+    </section>
     <div class="review-grid"><aside>
     <div class="card performance">
-      <div class="between"><button class="trend-figure" id="collapse-trend" aria-controls="review-plot" aria-expanded="true"><small id="trend-scope">累计净点数</small><strong id="trend-total"></strong></button>
-      <div class="switch-view"><button data-view="table">逐场</button><button data-view="hand">逐局</button></div></div>
-      <div id="review-plot"></div><div id="rates"></div>
-      <details id="analysis"><summary><span id="analysis-label">详细分析</span><span id="sample"></span></summary>
-        <div id="breakdown"></div><div id="ranks"></div>
-        <small>按牌桌最后记录归月，含整桌收支。平均顺位只计完赛，诈胡和手动结束分配的供托只计收支。逐局的和牌、放铳和被自摸筛选只影响下方列表。</small>
-      </details>
-    </div>
-    <details class="card peers"><summary>${Number(m)} 月同桌收支</summary>
-      <small>${filters.month} 按每局记分时间统计，月净点 ${signed(s.net)}。</small>
-      <p class="monthly-summary">${esc(s.summary.replace("本月", label))}</p><p>和牌 ${s.wins} 次（自摸 ${s.tsumo} / 荣和 ${s.ron}）</p><p>被胡 ${s.hit} 次　放铳 ${s.dealin} 局</p>
-      <div class="fortune">${peer("带福之人", s.best)}${peer("带负之人", s.worst)}</div>
-      <small>与你同桌时，你的累计净点</small>
-      ${s.peers.map((a) => `<div class="line"><span>${esc(a.name)} · ${a.hands}局</span><b class="${tone(a.net)}">${signed(a.net)}</b></div>`).join("")}
-    </details></aside>
+      <div class="analysis-tabs" role="tablist" aria-label="战绩分析维度">
+        <button type="button" data-atab="trend">走势与顺位</button>
+        <button type="button" data-atab="combat">攻防与打点</button>
+        <button type="button" data-atab="peers">牌友交锋</button>
+      </div>
+      <div id="panel-trend">
+        <div class="between">
+          <button class="trend-figure" id="collapse-trend" aria-controls="review-plot" aria-expanded="true">
+            <small id="trend-scope">累计净点数</small>
+            <div class="trend-meta-row"><strong id="trend-total"></strong><span id="trend-avg" class="trend-sub-badge"></span></div>
+          </button>
+          <div class="switch-view"><button type="button" data-view="table">逐场</button><button type="button" data-view="hand">逐局</button></div>
+        </div>
+        <div id="review-plot"></div>
+        <div id="rates"></div>
+        <div id="rank-bars"></div>
+      </div>
+      <div id="panel-combat" hidden></div>
+      <div id="panel-peers" hidden></div>
+    </div></aside>
     <section class="card game-history">
-      <div class="between log-tools"><h2>对局历史记录</h2><button class="text-button" id="scope"></button><button id="refine" aria-controls="search-tools">筛选</button></div>
-      <div id="focus-plays" class="choice-row" hidden><button data-focus="">全部</button><button data-focus="win">和牌</button><button data-focus="loss">放铳</button><button data-focus="paid">被自摸</button></div>
+      <div class="between log-tools">
+        <h2 id="list-heading">对局历史记录</h2>
+        <small id="count" role="status"></small>
+      </div>
+      <div id="focus-plays" hidden>
+        <button type="button" data-focus="">全部</button>
+        <button type="button" data-focus="win">和牌</button>
+        <button type="button" data-focus="loss">放铳</button>
+        <button type="button" data-focus="paid">被自摸</button>
+        <button type="button" data-focus="reach">立直</button>
+        <button type="button" data-focus="mangan">满贯+</button>
+        <button type="button" data-focus="draw">流局</button>
+      </div>
       ${games.some((g) => g.reviewCount) ? `<button id="review" class="warning" data-status="review">立直与听牌不一致 · 查看全部 ${games.filter((g) => g.reviewCount).length} 桌待核对记录</button>` : ""}
-      <div id="search-tools"><div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="搜索牌友" placeholder="搜牌友，多人用空格分隔" value="${esc(filters.query)}"></div>
-      <div class="filters"><div class="choice-row">${[
-        [0, "全部"],
-        [3, "三麻"],
-        [4, "四麻"],
-      ]
-        .map(([v, label]) => `<button data-players="${v}">${label}</button>`)
-        .join("")}</div>
-      <div class="choice-row">${[
-        ["active", "未结束"],
-        ["finished", "已结束"],
-      ]
-        .map(([v, label]) => `<button data-status="${v}">${label}</button>`)
-        .join("")}</div></div>
-      <div class="between"><small id="count" role="status"></small><button id="clear" class="text-button">清除筛选</button></div>
-      <p id="group-result" role="status"></p></div><div id="games"></div>
+      <div id="games"></div>
     </section></div>`;
+
+  $("#edit-profile").onclick = openEditProfile;
+
   const showFilters = () => {
     $("#search-tools").hidden = !filters.refine;
     $("#refine").setAttribute("aria-expanded", String(!!filters.refine));
+    const extras =
+      (filters.query.trim() ? 1 : 0) +
+      (filters.rounds ? 1 : 0) +
+      (filters.status ? 1 : 0);
     $("#refine").textContent = filters.refine
-      ? "收起"
-      : filters.query || filters.players || filters.status
-        ? "已筛选"
-        : "筛选";
+      ? "收起筛选"
+      : extras
+        ? `更多筛选 (${extras})`
+        : "更多筛选";
+    $("#refine").classList.toggle("active", extras > 0);
   };
   $("#refine").onclick = () => {
     filters.refine = !filters.refine;
     showFilters();
-  };
-  $("#analysis").open = !!filters.details;
-  $("#analysis").ontoggle = () => {
-    filters.details = $("#analysis").open;
   };
 
   $("#stats-month").onclick = () => {
@@ -1606,66 +1738,119 @@ async function renderMe(cachedGames) {
       title: "选择月份",
       body:
         '<div class="choice-grid">' +
+        `<button data-month="__all__" aria-pressed="${filters.range === "all"}">全部月份</button>` +
         months
           .map(
             (month) =>
-              `<button data-month="${month}" aria-pressed="${month === filters.month}">${month}</button>`,
+              `<button data-month="${month}" aria-pressed="${filters.range === "month" && month === filters.month}">${month}</button>`,
           )
           .join("") +
         "</div>",
     });
     document.querySelectorAll("[data-month]").forEach(
       (b) =>
-        (b.onclick = () =>
-          task(() => {
-            filters.point = null;
-            filters.month = b.dataset.month;
-            filters.all = false;
-            filters.limit = 16;
-            $("#modal").close();
-            return renderMe(games);
-          })),
+        (b.onclick = () => {
+          const val = b.dataset.month;
+          $("#modal").close();
+          if (val === "__all__") change({ range: "all", all: true });
+          else change({ month: val, range: "month", all: false });
+        }),
     );
   };
+
   me.querySelectorAll("[data-step]").forEach(
     (b) =>
-      (b.onclick = () =>
-        task(() => {
-          filters.point = null;
-          filters.month = new Date(
-            Date.UTC(+y, +m - 1 + Number(b.dataset.step), 1),
-          )
-            .toISOString()
-            .slice(0, 7);
-          filters.all = false;
-          filters.limit = 16;
-          return renderMe(games);
-        })),
+      (b.onclick = () => {
+        const [y, m] = filters.month.split("-");
+        const nextMonth = new Date(
+          Date.UTC(+y, +m - 1 + Number(b.dataset.step), 1),
+        )
+          .toISOString()
+          .slice(0, 7);
+        change({ month: nextMonth, range: "month", all: false });
+      }),
   );
+
   const refresh = () => {
+    const [y, m] = filters.month.split("-");
+    const days =
+      filters.range === "30d" ? 30 : filters.range === "90d" ? 90 : 0;
     const rows = gameRows(games, {
       ...filters,
-      month: filters.all ? "" : filters.month,
+      month: filters.range === "month" ? filters.month : "",
+      days,
     });
     const model = reviewModel(rows, filters.byHand, filters.focus);
     showFilters();
-    $("#stats-month").textContent = filters.all
-      ? "全部月份 ⌄"
-      : y + " 年 " + Number(m) + " 月 ⌄";
-    me.querySelectorAll("[data-step]").forEach((b) => (b.hidden = filters.all));
+
+    me.querySelectorAll("[data-range]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.range === filters.range)),
+    );
+    $("#month-nav").hidden = filters.range !== "month";
+    $("#stats-month").textContent = y + "年" + Number(m) + "月 ⌄";
+    me.querySelector('[data-step="1"]').disabled =
+      filters.month >= currentMonth();
+    me.querySelectorAll("[data-players]").forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(Number(b.dataset.players) === filters.players),
+      ),
+    );
+    me.querySelectorAll("[data-rounds]").forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(Number(b.dataset.rounds) === filters.rounds),
+      ),
+    );
+    me.querySelectorAll("[data-status]").forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(b.dataset.status === filters.status),
+      ),
+    );
+    const terms = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    me.querySelectorAll("[data-quick-peer]").forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(terms.includes(b.dataset.quickPeer.toLowerCase())),
+      ),
+    );
+
+    const hasFilter = !!(
+      filters.query.trim() ||
+      filters.players ||
+      filters.rounds ||
+      filters.status
+    );
+    const summaryText = groupResult(rows);
+    $("#active-filter-bar").hidden = !hasFilter;
+    $("#group-result").textContent =
+      summaryText || `已筛选 · 命中 ${rows.length} 场`;
+
+    // Analysis tabs
+    me.querySelectorAll("[data-atab]").forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(b.dataset.atab === filters.analysisTab),
+      ),
+    );
+    $("#panel-trend").hidden = filters.analysisTab !== "trend";
+    $("#panel-combat").hidden = filters.analysisTab !== "combat";
+    $("#panel-peers").hidden = filters.analysisTab !== "peers";
+
+    // Tab 1: Trend & Ranks
     me.querySelectorAll("[data-view]").forEach((b) =>
       b.setAttribute(
         "aria-pressed",
         String((b.dataset.view === "hand") === filters.byHand),
       ),
     );
-    $("#focus-plays").hidden = !filters.byHand;
-    me.querySelectorAll("[data-focus]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.focus === filters.focus)),
-    );
     $("#trend-scope").textContent = "累计净点数";
     $("#trend-total").textContent = model.total;
     $("#trend-total").className = tone(model.net);
+    $("#trend-avg").textContent = model.tables
+      ? `${model.tables} 场 ${model.count} 局 · 场均 ${model.avgNet}`
+      : "";
     $("#review-plot").hidden = !!filters.compact;
     $("#rates").hidden = !!filters.compact;
     $("#collapse-trend").setAttribute(
@@ -1688,52 +1873,127 @@ async function renderMe(cachedGames) {
           `<div><small>${title}</small><b>${value}</b><small>${caption}</small></div>`,
       )
       .join("");
-    $("#sample").textContent = model.tables + " 场 · " + model.count + " 局";
-    $("#breakdown").innerHTML = model.details
-      .map(([key, value]) => `<div>${key}<b>${value}</b></div>`)
-      .join("");
-    $("#ranks").innerHTML = model.ranks
-      .map((count, i) => `<div><b>${i + 1} 位</b> ${count} 场</div>`)
-      .join("");
-    $("#ranks").hidden = !model.ranked;
-    $(".peers").hidden =
-      filters.all || !!filters.query || !!filters.status || !!filters.players;
-    $("#analysis-label").textContent = $(".peers").hidden
-      ? "打法与顺位分析"
-      : "打法、顺位与同桌";
-    $("#refine").classList.toggle(
-      "active",
-      !!(filters.query || filters.players || filters.status),
-    );
-    const visible = filters.byHand ? model.entries : rows;
-    $("#focus-plays").setAttribute("aria-label", "筛选逐局列表，保留完整走势");
-    if (filters.byHand && filters.focus)
-      $("#sample").textContent =
-        "共 " + model.count + " 局 · 匹配 " + visible.length;
-    $("#scope").textContent = filters.all ? "仅看所选月" : "全部月份";
-    $("#count").textContent =
-      `${filters.all ? "全部月份" : filters.month} · ${rows.length} 场（按最后记录）`;
-    $("#group-result").textContent =
-      filters.query.trim() || filters.status || filters.players || filters.all
-        ? groupResult(rows)
-        : "";
-    $("#clear").hidden = !(filters.query || filters.players || filters.status);
-    me.querySelectorAll("[data-players],[data-status]").forEach((b) => {
-      const on =
-        b.dataset.players != null
-          ? Number(b.dataset.players) === filters.players
-          : b.dataset.status === filters.status;
-      b.setAttribute("aria-pressed", String(on));
+    const rs = model.rankSummary;
+    $("#rank-bars").innerHTML = rs.mixed
+      ? renderRankBlock("四麻顺位", rs.p4) + renderRankBlock("三麻顺位", rs.p3)
+      : renderRankBlock(
+          rs.p3.total && !rs.p4.total ? "三麻顺位分布" : "顺位分布",
+          rs.active,
+        );
+
+    // Tab 2: Combat & Tiers
+    const cb = model.combat;
+    const tileGrid = (items) =>
+      `<div class="combat-grid">${items.map((x) => `<div class="combat-tile"><small>${x.label}</small><b>${x.value}</b><small>${x.sub}</small></div>`).join("")}</div>`;
+    const dc = cb.dealerVsChild;
+    $("#panel-combat").innerHTML = model.count
+      ? `<div class="combat-block"><h3>进攻效率</h3>${tileGrid(cb.attack)}</div>
+         <div class="combat-block"><h3>防守与控场</h3>${tileGrid(cb.defense)}</div>
+         <div class="combat-block"><h3>立直专项</h3>${tileGrid(cb.riichi)}</div>
+         ${
+           cb.tierTotal
+             ? `<div class="combat-block"><h3>和牌打点分布（${cb.tierTotal} 次）</h3><div class="tier-list">${cb.tiers.map((t) => `<div class="tier-row"><span>${t.label}</span><div class="tier-track"><div class="tier-fill" data-pct="${t.pct}"></div></div><span class="tier-val">${t.count} (${t.pct}%)</span></div>`).join("")}</div></div>`
+             : ""
+         }
+         ${
+           dc.hasData
+             ? `<div class="combat-block"><h3>庄闲表现对比</h3><div class="dealer-compare">
+                <div class="dealer-box"><strong>坐庄（${dc.dealer.hands} 局）</strong><p><span>和牌率</span><b>${dc.dealer.winRate}</b></p><p><span>放铳率</span><b>${dc.dealer.dealinRate}</b></p><p><span>局均收支</span><b>${dc.dealer.avgDelta}</b></p><p><span>最长连庄</span><b>${dc.dealer.maxStreak} 连</b></p></div>
+                <div class="dealer-box"><strong>闲家（${dc.child.hands} 局）</strong><p><span>和牌率</span><b>${dc.child.winRate}</b></p><p><span>放铳率</span><b>${dc.child.dealinRate}</b></p><p><span>局均收支</span><b>${dc.child.avgDelta}</b></p></div>
+              </div></div>`
+             : ""
+         }
+         ${cb.chomboCount ? `<small>含诈胡罚付 ${cb.chomboCount} 次（净变动 ${signed(cb.chomboNet)} 点），计入净点不计局数。</small>` : ""}`
+      : '<p class="empty">当前筛选范围内暂无对局数据。</p>';
+    me.querySelectorAll("[data-pct]").forEach((el) => {
+      el.style.width = el.dataset.pct + "%";
     });
+
+    // Tab 3: Peers & Direct Ron Matchups
+    const sortedPeers = [...model.peers].sort((a, b) =>
+      filters.peerSort === "direct"
+        ? b.directNet - a.directNet || b.net - a.net
+        : filters.peerSort === "hands"
+          ? b.hands - a.hands || b.net - a.net
+          : b.net - a.net || a.name.localeCompare(b.name),
+    );
+    const hl = (label, item, field) =>
+      `<div class="peer-badge-card"><small>${label}</small>${
+        item
+          ? `<b>${esc(item.name)}</b><span class="${tone(item[field])}">${signed(item[field])}</span>`
+          : "<b>暂无</b><span class=\"muted\">—</span>"
+      }</div>`;
+    $("#panel-peers").innerHTML = model.peers.length
+      ? `<div class="peer-highlights">
+           ${hl("同桌带福之人", model.bestPeer, "net")}
+           ${hl("同桌带负之人", model.worstPeer, "net")}
+           ${hl("直接荣和净赚", model.preyPeer, "directNet")}
+           ${hl("直接放铳克星", model.nemesisPeer, "directNet")}
+         </div>
+         <div class="peer-sort-bar">
+           <button type="button" data-peer-sort="net" aria-pressed="${filters.peerSort === "net"}">按同桌净点</button>
+           <button type="button" data-peer-sort="direct" aria-pressed="${filters.peerSort === "direct"}">按直接荣和</button>
+           <button type="button" data-peer-sort="hands" aria-pressed="${filters.peerSort === "hands"}">按同桌局数</button>
+         </div>
+         <small class="muted">点击任意牌友可直接筛选共同牌桌与走势。</small>
+         <div>${sortedPeers
+           .map(
+             (p) =>
+               `<button type="button" class="peer-row-btn" data-filter-peer="${esc(p.name)}">
+                 <span><b>${esc(p.name)}</b><small>${p.tables} 场 · ${p.hands} 局</small></span>
+                 <span class="peer-direct">荣和 ${p.ronWins} / 放铳 ${p.ronLosses}<small class="${tone(p.directNet)}">直击 ${p.directText}</small></span>
+                 <span class="peer-net ${tone(p.net)}">${p.netText}<small>同桌净点</small></span>
+               </button>`,
+           )
+           .join("")}</div>`
+      : '<p class="empty">当前筛选范围内暂无同桌牌友数据。</p>';
+    $("#panel-peers")
+      .querySelectorAll("[data-peer-sort]")
+      .forEach((b) => {
+        b.onclick = () => {
+          filters.peerSort = b.dataset.peerSort;
+          refresh();
+        };
+      });
+    $("#panel-peers")
+      .querySelectorAll("[data-filter-peer]")
+      .forEach((b) => {
+        b.onclick = () => {
+          const name = b.dataset.filterPeer;
+          $("#search").value = name;
+          change({ query: name, refine: true, analysisTab: "trend" });
+        };
+      });
+
+    // List Panel
+    const visible = filters.byHand ? model.entries : rows;
+    $("#list-heading").textContent = filters.byHand ? "逐局记录" : "对局历史记录";
+    $("#focus-plays").hidden = !filters.byHand;
+    me.querySelectorAll("[data-focus]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.focus === filters.focus)),
+    );
+    const scopeLabel =
+      filters.range === "all"
+        ? "全部"
+        : filters.range === "30d"
+          ? "近30天"
+          : filters.range === "90d"
+            ? "近90天"
+            : filters.month;
+    $("#count").textContent = filters.byHand
+      ? `${scopeLabel} · ${visible.length} 条`
+      : `${scopeLabel} · ${rows.length} 场`;
+
     $("#games").innerHTML =
       visible
         .slice(0, filters.limit)
         .map((g) => (filters.byHand ? handButton(g) : gameButton(g)))
         .join("") ||
       (games.length
-        ? `<div class="empty">${filters.byHand ? "没有符合条件的记录。" : "没有符合条件的牌桌。"}${!filters.all ? '<button class="text-button" id="widen">跨月查找</button>' : ""}</div>`
+        ? `<div class="empty">${filters.byHand ? "没有符合条件的记录。" : "没有符合条件的牌桌。"}${filters.range !== "all" ? '<button class="text-button" id="widen">跨月查找</button>' : ""}</div>`
         : '<div class="empty">还没有牌桌。<button class="text-button" id="first-game">去开桌</button></div>');
-    if ($("#widen")) $("#widen").onclick = () => change({ all: true });
+    if ($("#widen"))
+      $("#widen").onclick = () => change({ range: "all", all: true });
     if ($("#first-game")) $("#first-game").onclick = () => task(goHome);
     if (visible.length > filters.limit) {
       const more = document.createElement("button");
@@ -1750,10 +2010,27 @@ async function renderMe(cachedGames) {
         (b.onclick = () => openReview(b.dataset.historyRoom, b.dataset.index)),
     );
   };
+
   const change = (values) => {
     Object.assign(filters, values, { limit: 16, point: null });
+    filters.all = filters.range === "all";
     refresh();
   };
+  me.querySelectorAll("[data-range]").forEach(
+    (b) =>
+      (b.onclick = () =>
+        change({
+          range: b.dataset.range,
+          all: b.dataset.range === "all",
+        })),
+  );
+  me.querySelectorAll("[data-atab]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        filters.analysisTab = b.dataset.atab;
+        refresh();
+      }),
+  );
   me.querySelectorAll("[data-view]").forEach(
     (b) =>
       (b.onclick = () =>
@@ -1762,21 +2039,43 @@ async function renderMe(cachedGames) {
   me.querySelectorAll("[data-focus]").forEach(
     (b) => (b.onclick = () => change({ focus: b.dataset.focus })),
   );
-  $("#scope").onclick = () => change({ all: !filters.all });
   $("#search").oninput = (e) => change({ query: e.target.value });
+  me.querySelectorAll("[data-quick-peer]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const peer = b.dataset.quickPeer;
+        const cur = filters.query.trim().split(/\s+/).filter(Boolean);
+        const idx = cur.findIndex((t) => t.toLowerCase() === peer.toLowerCase());
+        if (idx >= 0) cur.splice(idx, 1);
+        else cur.push(peer);
+        const next = cur.join(" ");
+        $("#search").value = next;
+        change({ query: next });
+      }),
+  );
   $("#clear").onclick = () => {
     $("#search").value = "";
-    change({ query: "", players: 0, status: "" });
+    change({ query: "", players: 0, rounds: 0, status: "" });
   };
   me.querySelectorAll("[data-players]").forEach(
     (b) => (b.onclick = () => change({ players: Number(b.dataset.players) })),
+  );
+  me.querySelectorAll("[data-rounds]").forEach(
+    (b) => (b.onclick = () => change({ rounds: Number(b.dataset.rounds) })),
   );
   me.querySelectorAll("[data-status]").forEach(
     (b) =>
       (b.onclick = () => {
         if (b.dataset.status === "review" && filters.status !== "review") {
           $("#search").value = "";
-          change({ all: true, query: "", players: 0, status: "review" });
+          change({
+            range: "all",
+            all: true,
+            query: "",
+            players: 0,
+            rounds: 0,
+            status: "review",
+          });
         } else
           change({
             status: b.dataset.status === filters.status ? "" : b.dataset.status,

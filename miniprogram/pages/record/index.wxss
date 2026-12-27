@@ -1,3 +1,6 @@
+.record-page {
+  padding-bottom: 168rpx;
+}
 .record-question {
   font-size: 44rpx;
   font-weight: 600;
@@ -13,4 +16,34 @@
   font-size: 30rpx;
   width: 100%;
   margin: 0;
+}
+.record-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1rpx solid var(--line);
+  box-shadow: 0 -6rpx 24rpx #00000018;
+}
+.record-bar-info {
+  flex: 1;
+  min-width: 0;
+}
+.record-bar-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-bar .primary {
+  margin: 0;
+  padding: 0 32rpx;
+  flex: none;
 }

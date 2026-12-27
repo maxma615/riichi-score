@@ -1,70 +1,220 @@
-.peers {
-  padding: 8rpx 24rpx;
+.page .report-header {
+  margin: 0 4rpx 14rpx;
 }
-.peers .plain {
+.report-header .title {
+  margin: 0;
+  font-size: 40rpx;
+}
+.theme-panel {
+  padding: 18rpx 20rpx;
+}
+.theme-head {
+  margin-bottom: 12rpx;
+}
+.theme-scroll,
+.focus-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+.theme-strip,
+.focus-strip {
+  display: inline-flex;
+  gap: 12rpx;
+}
+.theme-option {
+  display: inline-block;
+  width: 210rpx;
+  margin: 0;
+  padding: 8rpx;
+  text-align: left;
+  background: var(--surface);
+  border: 2rpx solid var(--line);
+  border-radius: 20rpx;
+  vertical-align: top;
+}
+.theme-option.selected {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2rpx var(--accent);
+}
+.theme-swatch {
+  position: relative;
+  height: 86rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 14rpx;
+  box-sizing: border-box;
+}
+.theme-swatch image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.swatch-label {
+  position: relative;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+.swatch-tile {
+  position: absolute;
+  right: 12rpx;
+  bottom: 10rpx;
+  width: 36rpx;
+  height: 44rpx;
+  line-height: 44rpx;
+  text-align: center;
+  border-radius: 6rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+}
+.swatch-ink {
+  background: #f9ebd8;
+  color: #1d362e;
+}
+.swatch-gemini {
+  background: linear-gradient(135deg, #faf9f9, #e5f1ff);
+  color: #0b57d0;
+}
+.swatch-gemini image {
+  width: 68%;
+  left: 36%;
+}
+.swatch-claude {
+  background: linear-gradient(135deg, #faf9f5, #efe9de);
+  color: #141413;
+}
+.swatch-claude .swatch-tile {
+  background: #cc785c;
+  color: #ffffff;
+}
+.swatch-linear {
+  background: linear-gradient(135deg, #13151f, #08090a);
+  color: #f7f8f8;
+}
+.swatch-linear .swatch-tile {
+  background: #5e6ad2;
+  color: #ffffff;
+}
+.swatch-supabase {
+  background: linear-gradient(135deg, #16241d, #121212);
+  color: #ededed;
+}
+.swatch-supabase .swatch-tile {
+  background: #3ecf8e;
+  color: #0f1713;
+}
+.theme-name {
+  margin: 8rpx 4rpx 2rpx;
+  font-size: 24rpx;
+  font-weight: 600;
   color: var(--ink);
-  max-width: 100%;
 }
-.filters {
+.theme-check {
+  color: var(--accent);
+  font-weight: 700;
+}
+.theme-note {
+  margin: 0 4rpx 2rpx;
+  font-size: 20rpx;
+  line-height: 1.3;
+}
+
+.filter-dock {
+  padding: 20rpx;
+}
+.filter-row {
+  display: flex;
+  gap: 10rpx;
+  margin-bottom: 12rpx;
+}
+.filter-row:last-child {
+  margin-bottom: 0;
+}
+.filter-row button {
+  flex: 1;
+  min-width: 0;
+  min-height: 70rpx;
+  margin: 0;
+  padding: 0 8rpx;
+  font-size: 24rpx;
+}
+.month-row {
+  padding: 4rpx 8rpx 12rpx;
+}
+.month-btn {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--ink);
+}
+.month-picker button,
+.peer-chips button {
+  min-height: 64rpx;
+  padding: 0 18rpx;
+  margin: 4rpx 0;
+  font-size: 24rpx;
+}
+.group-result {
+  padding: 14rpx 18rpx;
+  color: var(--accent);
+  background: var(--selected);
+  border-radius: 16rpx;
+  font-size: 24rpx;
+  margin-top: 8rpx;
+}
+
+.analysis-tabs {
+  display: flex;
+  gap: 8rpx;
+  background: var(--fog);
+  padding: 6rpx;
+  border-radius: 20rpx;
+  margin-bottom: 18rpx;
+}
+.analysis-tabs button {
+  flex: 1;
+  min-height: 68rpx;
+  margin: 0;
+  padding: 0 6rpx;
+  font-size: 25rpx;
+  background: transparent;
+  color: var(--muted);
+}
+.analysis-tabs button.selected {
+  background: var(--surface) !important;
+  color: var(--accent) !important;
+  box-shadow: none;
+  font-weight: 600;
+}
+.report {
+  padding: 20rpx 24rpx;
+}
+.view-switch {
   display: flex;
   gap: 8rpx;
 }
-.filters button {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  font-size: 25rpx;
-}
-.filters button:nth-child(4) {
-  margin-left: 10rpx;
-}
-.date-label {
-  font-size: 26rpx;
-  background: var(--fog);
-  color: var(--muted);
-  padding: 10rpx 18rpx;
-  border-radius: 12rpx;
-  margin-top: 18rpx;
-}
-.group-result {
-  padding: 18rpx 20rpx;
-  color: var(--accent);
-  background: var(--selected);
-  border-radius: 18rpx;
-  font-size: 26rpx;
-}
-.page .report-header {
-  margin: 0 0 10rpx;
-  gap: 6rpx;
-}
-.report-header .title {
-  margin-right: auto;
-  font-size: 36rpx;
-}
-.report-header button {
-  min-width: 60rpx;
-  padding: 0 6rpx;
-}
-.report-header button:last-child {
-  margin-left: auto;
-}
-.report {
-  padding: 18rpx 24rpx 6rpx;
-}
-.report .between button {
+.view-switch button {
   margin: 0;
+  min-height: 68rpx;
+  padding: 0 22rpx;
+  font-size: 24rpx;
 }
 .report .amount {
   display: block;
   text-align: left;
   font:
-    600 46rpx/1.2 "Avenir Next",
+    600 44rpx/1.2 "Avenir Next",
     Arial,
     sans-serif;
   margin-right: auto;
+  max-width: 65%;
 }
 .amount .small {
-  font-size: 24rpx;
+  font-size: 23rpx;
   font-weight: 400;
 }
 .report .point {
@@ -72,13 +222,17 @@
   font-size: 24rpx;
   white-space: nowrap;
   padding: 8rpx 14rpx;
+  margin: 8rpx 0;
 }
 .point text:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.point text:last-child {
+  flex-shrink: 0;
+}
 #plot {
-  margin: 12rpx 0 12rpx 108rpx;
+  margin: 12rpx 0 4rpx 108rpx;
   position: relative;
   width: 534rpx;
   height: 190rpx;
@@ -96,6 +250,11 @@
 }
 #plot .high {
   top: 4rpx;
+}
+.plot-dates {
+  margin: 0 0 8rpx 108rpx;
+  font-size: 21rpx;
+  color: var(--muted);
 }
 .zero {
   position: absolute;
@@ -119,41 +278,114 @@
   transform: translate(-50%, -50%);
 }
 .metrics {
-  padding: 18rpx 0;
+  padding: 14rpx 0;
   text-align: center;
 }
 .metrics > view {
   flex: 1;
   color: var(--muted);
-  font-size: 24rpx;
+  font-size: 23rpx;
 }
 .metrics > view > view {
   color: var(--ink);
-  font: 600 34rpx Arial;
+  font: 600 32rpx Arial;
   margin-top: 6rpx;
 }
-.more-stats.plain {
-  width: 100%;
-  max-width: 100%;
+
+.rank-block {
   border-top: 1rpx solid var(--line);
-  border-radius: 0;
-  font-weight: 600;
+  padding-top: 16rpx;
+  margin-top: 8rpx;
 }
-.more-stats text:last-child {
-  color: var(--muted);
-  font-weight: 400;
-}
-.stat-pairs {
+.rank-track {
   display: flex;
-  flex-wrap: wrap;
-  font-size: 25rpx;
+  height: 16rpx;
+  border-radius: 16rpx;
+  overflow: hidden;
+  background: var(--fog);
+  margin: 10rpx 0;
+  gap: 4rpx;
 }
-.stat-pairs > view {
-  width: 50%;
-  margin-bottom: 12rpx;
+.rank-seg-1 {
+  background: var(--rank-1);
+}
+.rank-seg-2 {
+  background: var(--rank-2);
+}
+.rank-seg-3 {
+  background: var(--rank-3);
+}
+.rank-seg-4 {
+  background: var(--rank-4);
+}
+.rank-legend {
+  flex-wrap: wrap;
+}
+
+.sub-heading {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 18rpx 0 10rpx;
+}
+.combat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12rpx;
+}
+.combat-tile {
+  background: var(--fog);
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  padding: 14rpx 16rpx;
+}
+.combat-val {
+  font: 600 32rpx/1.3 "Avenir Next", Arial, sans-serif;
+  color: var(--ink);
+  margin: 4rpx 0;
+}
+.tier-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 10rpx;
+  font-size: 24rpx;
+}
+.tier-name {
+  width: 96rpx;
+}
+.tier-track {
+  flex: 1;
+  height: 14rpx;
+  border-radius: 14rpx;
+  background: var(--fog);
+  overflow: hidden;
+}
+.tier-fill {
+  height: 100%;
+  border-radius: 14rpx;
+  background: var(--active-fill);
+}
+.tier-val {
+  width: 118rpx;
+  text-align: right;
+  color: var(--muted);
+}
+.peer-sort {
+  margin: 16rpx 0 8rpx;
+}
+.peer-row {
+  padding: 18rpx 0;
+}
+
+.focus-strip button {
+  margin: 10rpx 0;
+  min-height: 64rpx;
+  padding: 0 22rpx;
+  font-size: 24rpx;
 }
 .ledger-list {
-  padding-block: 8rpx;
+  padding-block: 14rpx;
 }
 .ledger-list .game {
   padding: 16rpx 0;
@@ -177,9 +409,6 @@
 }
 .play-label {
   width: 166rpx;
-}
-.report .point text:last-child {
-  flex-shrink: 0;
 }
 .linear .report,
 .supabase .report,

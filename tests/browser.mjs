@@ -542,10 +542,10 @@ for (const engine of [chromium, webkit])
         await page.getByRole("button", { name: "战绩", exact: true }).click();
         await expect(page.locator("#me")).toContainText("净点数");
         await expect(page.locator("#trend-total")).toContainText("1,500");
-        await expect(page.locator("#me")).toContainText("同桌收支");
+        await expect(page.locator("#me")).toContainText("牌友交锋");
         await expect(page.locator("#me")).toContainText("带福之人");
         await expect(page.locator("#me")).toContainText("带负之人");
-        await expect(page.locator(".monthly-summary")).toContainText("放铳率");
+        await expect(page.locator("#rates")).toContainText("放铳率");
         await expect(page.locator('select,input[type="checkbox"],input[type="radio"],input[type="month"]')).toHaveCount(0);
         await page.screenshot({
           path: path.join(out, `${tag}-stats.png`),

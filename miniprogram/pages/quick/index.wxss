@@ -136,15 +136,15 @@
   opacity: 0.75;
 }
 .axis-selected {
-  background: var(--selected) !important;
+  background: var(--axis-tint) !important;
   color: var(--accent) !important;
 }
 .axis-tint {
-  background: var(--selected);
+  background: var(--axis-tint);
 }
 .chosen {
-  background: var(--pine) !important;
-  color: var(--on-primary) !important;
+  background: var(--active-fill) !important;
+  color: var(--on-active) !important;
 }
 .limit-heading {
   font-size: 29rpx;

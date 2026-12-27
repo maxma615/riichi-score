@@ -1,24 +1,4 @@
 <view class="page {{theme}}">
-  <view class="card theme-panel">
-    <view class="between theme-head">
-      <view class="heading">界面主题</view>
-      <text class="small">点选即刻切换</text>
-    </view>
-    <scroll-view scroll-x="true" class="theme-scroll">
-      <view class="theme-strip">
-        <button wx:for="{{themes}}" wx:key="id" class="theme-option {{theme===item.id?'selected':''}}" data-theme="{{item.id}}" bindtap="chooseTheme" aria-pressed="{{theme===item.id}}">
-          <view class="theme-swatch swatch-{{item.id}}">
-            <image wx:if="{{item.id==='ink'}}" src="/art/sparrow.jpg" mode="aspectFill" aria-hidden="true"/>
-            <image wx:elif="{{item.id==='gemini'}}" src="/art/gemini-tiles.png" mode="aspectFit" aria-hidden="true"/>
-            <text class="swatch-label">日麻记分</text>
-            <text wx:if="{{item.id==='claude'||item.id==='linear'||item.id==='supabase'}}" class="swatch-tile">東</text>
-          </view>
-          <view class="between theme-name"><text>{{item.name}}</text><text wx:if="{{theme===item.id}}" class="theme-check">✓</text></view>
-          <view class="small theme-note">{{item.note}}</view>
-        </button>
-      </view>
-    </scroll-view>
-  </view>
   <view class="card">
     <view class="heading">头像与昵称</view>
     <button open-type="chooseAvatar" bindchooseavatar="choose"><image wx:if="{{avatar}}" class="avatar" src="{{avatar}}"/><text wx:else>选择微信头像</text></button>

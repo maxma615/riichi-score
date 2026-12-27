@@ -1,6 +1,6 @@
 /* 原生 tabBar 在页面视口之外，结果栏贴页面底部，无需叠加导航高度。 */
 .fu-page {
-  padding-bottom: 160rpx;
+  padding-bottom: 204rpx;
 }
 .fu-summary {
   position: fixed;
@@ -14,6 +14,7 @@
   gap: 16rpx;
   background: var(--tint);
   color: var(--accent);
+  border: 1rpx solid var(--line);
   padding: 16rpx 20rpx;
   border-radius: 24rpx;
   box-shadow: 0 -6rpx 24rpx #33261920;

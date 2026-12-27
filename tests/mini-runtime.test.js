@@ -349,30 +349,49 @@ test('小程序听牌与刻杠全部点选，多选取消及跨年月按钮',()=
  const m=page('me',{});m.load=()=>{};m.data.month='2026-01';m.month({currentTarget:{dataset:{step:-1}}});assert.equal(m.data.month,'2025-12');m.month({currentTarget:{dataset:{step:1}}});assert.equal(m.data.month,'2026-01');
 });
 
-test("战绩翻月时丢弃旧统计响应，筛选和加载更多不重复请求", async()=>{
-  let release;
-  const earlier=new Promise(r=>{release=r});
-  const games=Array.from({length:21},(_,i)=>({id:String(i),updatedAt:"2026-11-02T12:00:00Z",players:3,net:i,hands:1,names:["甲","乙","丙"]}));
-  const p=page("me",{avatar:x=>x,error:e=>{throw e},api:async url=>{
-    if(url==="/api/rooms?review=1")return games;
-    if(url==="/api/profile")return {name:"甲"};
-    if(url.endsWith("2026-10"))return earlier;
-    return {peers:[],net:3100};
-  }});
-  p.data.month="2026-10";
-  const old=p.load();
-  p.data.month="2026-11";
+test("战绩页单源加载丢弃旧响应，筛选、多维切换与加载更多不重复请求", async () => {
+  let release, calls = 0;
+  const earlier = new Promise((r) => {
+    release = r;
+  });
+  const games = Array.from({ length: 21 }, (_, i) => ({
+    id: String(i),
+    updatedAt: "2026-11-02T12:00:00Z",
+    players: 3,
+    rounds: 2,
+    mySeat: 0,
+    net: i * 100,
+    hands: 1,
+    names: ["甲", "乙", "丙"],
+  }));
+  const p = page("me", {
+    error: (e) => {
+      throw e;
+    },
+    api: async () => {
+      calls++;
+      return calls === 1 ? earlier : games;
+    },
+  });
+  p.data.month = "2026-11";
+  const old = p.load();
   await p.load();
-  release({peers:[],net:-300});
+  release([{ id: "stale", updatedAt: "2026-10-01T00:00:00Z", players: 4, net: -300, hands: 1, names: ["旧"] }]);
   await old;
-  assert.equal(p.data.stats.total,"+3,100");
-  assert.equal(p.data.games.length,16);
+  assert.equal(p.data.games.length, 16);
+  assert.equal(p.data.sortedPeers.length, 2);
   p.more();
-  assert.equal(p.data.games.length,21);
-  p.search({detail:{value:"不匹配"}});
-  assert.equal(p.data.count,0);
-  p.filter({currentTarget:{dataset:{key:"clear"}}});
-  assert.equal(p.data.count,21);
+  assert.equal(p.data.games.length, 21);
+  p.switchAnalysisTab({ currentTarget: { dataset: { tab: "peers" } } });
+  assert.equal(p.data.analysisTab, "peers");
+  p.filterPeer({ currentTarget: { dataset: { name: "乙" } } });
+  assert.equal(p.data.query, "乙");
+  assert.equal(p.data.analysisTab, "trend");
+  p.search({ detail: { value: "不匹配" } });
+  assert.equal(p.data.count, 0);
+  p.filter({ currentTarget: { dataset: { key: "clear" } } });
+  assert.equal(p.data.count, 21);
+  assert.equal(calls, 2);
 });
 
 test("原生记分切换诈胡清除其他结算影响，预览与提交一致", async () => {
@@ -392,7 +411,7 @@ test("原生记分切换诈胡清除其他结算影响，预览与提交一致",
   await p.save();
   assert.deepEqual({...sent.event},{kind:"chombo",offender:0});
 });
-test("小程序设置页切换五套主题、同步导航栏配色与其他页面，保留筛选状态", () => {
+test("小程序我的页面直接切换五套主题、同步导航栏配色与其他页面，保留筛选状态", () => {
   const storage = new Map();
   let navBar = null;
   const wx = {
@@ -401,12 +420,11 @@ test("小程序设置页切换五套主题、同步导航栏配色与其他页�
     setNavigationBarColor: (opts) => (navBar = opts),
   };
   const me = page("me", {}, wx);
-  const settings = page("profile", {}, wx);
   const cached = page("fu", {}, wx);
   const choose = (theme) =>
-    settings.chooseTheme({ currentTarget: { dataset: { theme } } });
+    me.chooseTheme({ currentTarget: { dataset: { theme } } });
   assert.equal(cached.data.theme, "ink");
-  assert.equal(settings.data.themes.length, 5);
+  assert.equal(me.data.themes.length, 5);
   me.search({ detail: { value: "保留筛选" } });
   for (const [id, frontColor] of [
     ["gemini", "#000000"],
@@ -415,7 +433,7 @@ test("小程序设置页切换五套主题、同步导航栏配色与其他页�
     ["supabase", "#ffffff"],
   ]) {
     choose(id);
-    assert.equal(settings.data.theme, id);
+    assert.equal(me.data.theme, id);
     assert.equal(me.data.query, "保留筛选");
     assert.equal(navBar.frontColor, frontColor);
     cached.onShow();
@@ -423,7 +441,7 @@ test("小程序设置页切换五套主题、同步导航栏配色与其他页�
     assert.equal(page("quick", {}, wx).data.theme, id);
   }
   choose("other");
-  assert.equal(settings.data.theme, "supabase");
+  assert.equal(me.data.theme, "supabase");
   choose("ink");
   cached.onShow();
   assert.equal(cached.data.theme, "ink");

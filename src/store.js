@@ -183,24 +183,31 @@ export class Store {
       .all()
       .map((r) => JSON.parse(r.state))
       .filter((s) => s.members.some((m) => m?.id === u.id))
-      .map((s) => ({
-        id: s.id,
-        players: s.rules.players,
-        hand: s.hand,
-        ...(review && {events:reviewEvents(s,s.members.findIndex(m=>m?.id===u.id))}),
-        endReason:s.history.at(-1)?.end?.reason,
-        finished: s.finished,
-        scores: [...s.scores],
-        mySeat: s.members.findIndex(m => m?.id === u.id),
-        net: s.scores[s.members.findIndex(m => m?.id === u.id)] - s.rules.start,
-        hands: s.history.filter(h => h.kind !== "finish" && h.kind !== "chombo").length,
-        penalties: s.history.filter(h => h.kind === "chombo").length,
-        reviewCount: s.history.filter(h => drawWarning(h.event)).length,
-        updatedAt: s.history.at(-1)?.createdAt ?? s.createdAt ?? null,
-        names: s.members.map((m) =>
-          m ? this.profile(m.id)?.name ?? m.name : "空位",
-        ),
-      }));
+      .map((s) => {
+        const mySeat = s.members.findIndex((m) => m?.id === u.id);
+        return {
+          id: s.id,
+          players: s.rules.players,
+          rounds: s.rules.rounds ?? 0,
+          hand: s.hand,
+          ...(review && { events: reviewEvents(s, mySeat) }),
+          endReason: s.history.at(-1)?.end?.reason,
+          finished: s.finished,
+          scores: [...s.scores],
+          mySeat,
+          net: s.scores[mySeat] - s.rules.start,
+          hands: s.history.filter(
+            (h) => h.kind !== "finish" && h.kind !== "chombo",
+          ).length,
+          penalties: s.history.filter((h) => h.kind === "chombo").length,
+          reviewCount: s.history.filter((h) => drawWarning(h.event)).length,
+          updatedAt: s.history.at(-1)?.createdAt ?? s.createdAt ?? null,
+          memberIds: s.members.map((m) => m?.id || ""),
+          names: s.members.map((m) =>
+            m ? this.profile(m.id)?.name ?? m.name : "空位",
+          ),
+        };
+      });
   }
   create(u, { players = 4, kiriage = false, kazoe = true, chooseDealer = false, rounds = 2 } = {}) {
     if (typeof kiriage !== "boolean" || typeof kazoe !== "boolean")
