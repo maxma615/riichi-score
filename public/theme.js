@@ -6,14 +6,14 @@
       id: "ink",
       name: "松间水墨",
       note: "宣纸 · 松绿",
-      color: "#f6f2e8",
+      color: "#f8f6f0",
       dark: false,
     },
     {
       id: "gemini",
-      name: "Gemini",
-      note: "暖白 · 天空蓝",
-      color: "#faf9f9",
+      name: "Google 浅白",
+      note: "纯白 · 谷歌蓝",
+      color: "#ffffff",
       dark: false,
     },
     {
@@ -27,7 +27,7 @@
       id: "linear",
       name: "Linear",
       note: "深空夜 · 紫蓝",
-      color: "#08090a",
+      color: "#0c0d0f",
       dark: true,
     },
     {

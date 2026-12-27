@@ -5,11 +5,10 @@ const {
   reviewModel,
   localStamp,
 } = require("../../utils/score-history");
-const { THEMES, saveTheme, themedPage } = require("../../theme");
+const { themedPage } = require("../../theme");
 
 themedPage(Page, wx, {
   data: {
-    themes: THEMES,
     focusOptions: [
       { key: "", text: "全部" },
       { key: "win", text: "和牌" },
@@ -45,13 +44,6 @@ themedPage(Page, wx, {
   },
   onShow() {
     this.load();
-  },
-  chooseTheme(e) {
-    try {
-      saveTheme(wx, this, e.currentTarget.dataset.theme);
-    } catch {
-      error(Error("主题保存失败，请检查设备存储空间"));
-    }
   },
   month(e) {
     const [year, month] = this.data.month.split("-").map(Number);

@@ -411,7 +411,7 @@ test("原生记分切换诈胡清除其他结算影响，预览与提交一致",
   await p.save();
   assert.deepEqual({...sent.event},{kind:"chombo",offender:0});
 });
-test("小程序我的页面直接切换五套主题、同步导航栏配色与其他页面，保留筛选状态", () => {
+test("小程序我的资料页直接切换五套主题、同步导航栏配色与其他页面，战绩页不含主题控件", () => {
   const storage = new Map();
   let navBar = null;
   const wx = {
@@ -419,12 +419,15 @@ test("小程序我的页面直接切换五套主题、同步导航栏配色与�
     getStorageSync: (key) => storage.get(key),
     setNavigationBarColor: (opts) => (navBar = opts),
   };
+  const profile = page("profile", {}, wx);
   const me = page("me", {}, wx);
+  me.load = () => {};
   const cached = page("fu", {}, wx);
   const choose = (theme) =>
-    me.chooseTheme({ currentTarget: { dataset: { theme } } });
+    profile.chooseTheme({ currentTarget: { dataset: { theme } } });
   assert.equal(cached.data.theme, "ink");
-  assert.equal(me.data.themes.length, 5);
+  assert.equal(profile.data.themes.length, 5);
+  assert.equal(me.data.themes, undefined);
   me.search({ detail: { value: "保留筛选" } });
   for (const [id, frontColor] of [
     ["gemini", "#000000"],
@@ -433,6 +436,8 @@ test("小程序我的页面直接切换五套主题、同步导航栏配色与�
     ["supabase", "#ffffff"],
   ]) {
     choose(id);
+    assert.equal(profile.data.theme, id);
+    me.onShow();
     assert.equal(me.data.theme, id);
     assert.equal(me.data.query, "保留筛选");
     assert.equal(navBar.frontColor, frontColor);
@@ -441,7 +446,7 @@ test("小程序我的页面直接切换五套主题、同步导航栏配色与�
     assert.equal(page("quick", {}, wx).data.theme, id);
   }
   choose("other");
-  assert.equal(me.data.theme, "supabase");
+  assert.equal(profile.data.theme, "supabase");
   choose("ink");
   cached.onShow();
   assert.equal(cached.data.theme, "ink");

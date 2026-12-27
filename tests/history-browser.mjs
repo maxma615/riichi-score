@@ -93,7 +93,7 @@ try {
       await p.click("#me-tab");
       const entries = p.locator(".history-game");
       await expect(entries).toHaveCount(16);
-      await expect(p.locator("#me [data-set-theme]")).toHaveCount(5);
+      await expect(p.locator("#me [data-set-theme]")).toHaveCount(0);
       await expect(p.locator("#review-plot .plot-area")).toHaveAttribute(
         "aria-valuemax",
         "23",
@@ -141,12 +141,15 @@ try {
       await expect(p.locator(".more")).toContainText("还剩 8 场");
       await p.click(".more");
       await expect(entries).toHaveCount(24);
+      await p.click("#account");
+      await expect(p.locator("#profile [data-set-theme]")).toHaveCount(5);
       for (const theme of ["gemini", "claude", "linear", "supabase"]) {
-        await p.click(`[data-set-theme="${theme}"]`);
+        await p.click(`#profile [data-set-theme="${theme}"]`);
         await expect(p.locator("html")).toHaveAttribute("data-theme", theme);
       }
-      await p.click('[data-set-theme="gemini"]');
+      await p.click('#profile [data-set-theme="gemini"]');
       await expect(p.locator("html")).toHaveAttribute("data-theme", "gemini");
+      await p.click("#profile-back");
       await expect(p.locator("#search")).toHaveValue("甲 丙");
       await expect(entries).toHaveCount(24);
       await entries.last().scrollIntoViewIfNeeded();

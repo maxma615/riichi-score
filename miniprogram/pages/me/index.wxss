@@ -1,136 +1,28 @@
 .page .report-header {
-  margin: 0 4rpx 14rpx;
+  margin: 0 2rpx 8rpx;
+  padding-bottom: 12rpx;
+  border-bottom: 1rpx solid var(--line);
 }
 .report-header .title {
   margin: 0;
-  font-size: 40rpx;
+  font-size: 38rpx;
 }
-.theme-panel {
-  padding: 18rpx 20rpx;
-}
-.theme-head {
-  margin-bottom: 12rpx;
-}
-.theme-scroll,
 .focus-scroll {
   width: 100%;
   white-space: nowrap;
 }
-.theme-strip,
 .focus-strip {
   display: inline-flex;
-  gap: 12rpx;
-}
-.theme-option {
-  display: inline-block;
-  width: 210rpx;
-  margin: 0;
-  padding: 8rpx;
-  text-align: left;
-  background: var(--surface);
-  border: 2rpx solid var(--line);
-  border-radius: 20rpx;
-  vertical-align: top;
-}
-.theme-option.selected {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2rpx var(--accent);
-}
-.theme-swatch {
-  position: relative;
-  height: 86rpx;
-  border-radius: 12rpx;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  padding: 0 14rpx;
-  box-sizing: border-box;
-}
-.theme-swatch image {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-.swatch-label {
-  position: relative;
-  font-size: 22rpx;
-  font-weight: 700;
-}
-.swatch-tile {
-  position: absolute;
-  right: 12rpx;
-  bottom: 10rpx;
-  width: 36rpx;
-  height: 44rpx;
-  line-height: 44rpx;
-  text-align: center;
-  border-radius: 6rpx;
-  font-size: 20rpx;
-  font-weight: 700;
-}
-.swatch-ink {
-  background: #f9ebd8;
-  color: #1d362e;
-}
-.swatch-gemini {
-  background: linear-gradient(135deg, #faf9f9, #e5f1ff);
-  color: #0b57d0;
-}
-.swatch-gemini image {
-  width: 68%;
-  left: 36%;
-}
-.swatch-claude {
-  background: linear-gradient(135deg, #faf9f5, #efe9de);
-  color: #141413;
-}
-.swatch-claude .swatch-tile {
-  background: #cc785c;
-  color: #ffffff;
-}
-.swatch-linear {
-  background: linear-gradient(135deg, #13151f, #08090a);
-  color: #f7f8f8;
-}
-.swatch-linear .swatch-tile {
-  background: #5e6ad2;
-  color: #ffffff;
-}
-.swatch-supabase {
-  background: linear-gradient(135deg, #16241d, #121212);
-  color: #ededed;
-}
-.swatch-supabase .swatch-tile {
-  background: #3ecf8e;
-  color: #0f1713;
-}
-.theme-name {
-  margin: 8rpx 4rpx 2rpx;
-  font-size: 24rpx;
-  font-weight: 600;
-  color: var(--ink);
-}
-.theme-check {
-  color: var(--accent);
-  font-weight: 700;
-}
-.theme-note {
-  margin: 0 4rpx 2rpx;
-  font-size: 20rpx;
-  line-height: 1.3;
+  gap: 10rpx;
 }
 
 .filter-dock {
-  padding: 20rpx;
+  padding: 14rpx 0;
 }
 .filter-row {
   display: flex;
-  gap: 10rpx;
-  margin-bottom: 12rpx;
+  gap: 8rpx;
+  margin-bottom: 10rpx;
 }
 .filter-row:last-child {
   margin-bottom: 0;
@@ -138,70 +30,74 @@
 .filter-row button {
   flex: 1;
   min-width: 0;
-  min-height: 70rpx;
+  min-height: 68rpx;
   margin: 0;
   padding: 0 8rpx;
   font-size: 24rpx;
 }
 .month-row {
-  padding: 4rpx 8rpx 12rpx;
+  padding: 4rpx 6rpx 10rpx;
 }
 .month-btn {
-  font-size: 28rpx;
+  font-size: 27rpx;
   font-weight: 600;
   color: var(--ink);
 }
 .month-picker button,
 .peer-chips button {
-  min-height: 64rpx;
-  padding: 0 18rpx;
+  min-height: 62rpx;
+  padding: 0 16rpx;
   margin: 4rpx 0;
   font-size: 24rpx;
 }
 .group-result {
-  padding: 14rpx 18rpx;
+  padding: 12rpx 16rpx;
   color: var(--accent);
   background: var(--selected);
-  border-radius: 16rpx;
+  border-radius: 8rpx;
   font-size: 24rpx;
   margin-top: 8rpx;
 }
 
 .analysis-tabs {
   display: flex;
-  gap: 8rpx;
-  background: var(--fog);
-  padding: 6rpx;
-  border-radius: 20rpx;
+  border-bottom: 1rpx solid var(--line);
   margin-bottom: 18rpx;
 }
 .analysis-tabs button {
   flex: 1;
-  min-height: 68rpx;
+  min-height: 74rpx;
   margin: 0;
   padding: 0 6rpx;
   font-size: 25rpx;
   background: transparent;
+  border: 0;
+  border-bottom: 4rpx solid transparent;
+  border-radius: 0;
   color: var(--muted);
 }
-.analysis-tabs button.selected {
-  background: var(--surface) !important;
-  color: var(--accent) !important;
-  box-shadow: none;
+.analysis-tabs button.tab-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
   font-weight: 600;
 }
 .report {
-  padding: 20rpx 24rpx;
+  padding: 12rpx 0 18rpx;
 }
 .view-switch {
   display: flex;
-  gap: 8rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 10rpx;
+  overflow: hidden;
 }
 .view-switch button {
   margin: 0;
-  min-height: 68rpx;
-  padding: 0 22rpx;
-  font-size: 24rpx;
+  min-height: 62rpx;
+  padding: 0 20rpx;
+  font-size: 23rpx;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
 }
 .report .amount {
   display: block;
@@ -223,6 +119,9 @@
   white-space: nowrap;
   padding: 8rpx 14rpx;
   margin: 8rpx 0;
+  background: var(--fog);
+  border: 0;
+  border-radius: 8rpx;
 }
 .point text:first-child {
   overflow: hidden;
@@ -266,13 +165,12 @@
   transform-origin: 0 50%;
   height: 4rpx;
   background: var(--accent);
-  border-radius: 4rpx;
 }
 .cursor {
   position: absolute;
   width: 16rpx;
   height: 16rpx;
-  border: 4rpx solid var(--surface);
+  border: 4rpx solid var(--paper);
   border-radius: 50%;
   background: var(--accent);
   transform: translate(-50%, -50%);
@@ -280,6 +178,7 @@
 .metrics {
   padding: 14rpx 0;
   text-align: center;
+  border-top: 1rpx solid var(--line);
 }
 .metrics > view {
   flex: 1;
@@ -289,18 +188,18 @@
 .metrics > view > view {
   color: var(--ink);
   font: 600 32rpx Arial;
-  margin-top: 6rpx;
+  margin-top: 4rpx;
 }
 
 .rank-block {
   border-top: 1rpx solid var(--line);
-  padding-top: 16rpx;
-  margin-top: 8rpx;
+  padding-top: 14rpx;
+  margin-top: 6rpx;
 }
 .rank-track {
   display: flex;
-  height: 16rpx;
-  border-radius: 16rpx;
+  height: 14rpx;
+  border-radius: 4rpx;
   overflow: hidden;
   background: var(--fog);
   margin: 10rpx 0;
@@ -323,24 +222,28 @@
 }
 
 .sub-heading {
-  font-size: 25rpx;
+  font-size: 24rpx;
   font-weight: 600;
   color: var(--muted);
-  margin: 18rpx 0 10rpx;
+  margin: 16rpx 0 8rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid var(--line);
+}
+.sub-heading:first-child {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
 }
 .combat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12rpx;
+  gap: 14rpx 24rpx;
 }
-.combat-tile {
-  background: var(--fog);
-  border: 1rpx solid var(--line);
-  border-radius: 16rpx;
-  padding: 14rpx 16rpx;
+.combat-cell {
+  padding: 4rpx 0;
 }
 .combat-val {
-  font: 600 32rpx/1.3 "Avenir Next", Arial, sans-serif;
+  font: 600 32rpx/1.25 "Avenir Next", Arial, sans-serif;
   color: var(--ink);
   margin: 4rpx 0;
 }
@@ -356,14 +259,14 @@
 }
 .tier-track {
   flex: 1;
-  height: 14rpx;
-  border-radius: 14rpx;
+  height: 12rpx;
+  border-radius: 4rpx;
   background: var(--fog);
   overflow: hidden;
 }
 .tier-fill {
   height: 100%;
-  border-radius: 14rpx;
+  border-radius: 4rpx;
   background: var(--active-fill);
 }
 .tier-val {
@@ -371,17 +274,21 @@
   text-align: right;
   color: var(--muted);
 }
+.peer-hl-grid {
+  padding-bottom: 14rpx;
+  border-bottom: 1rpx solid var(--line);
+}
 .peer-sort {
-  margin: 16rpx 0 8rpx;
+  margin: 14rpx 0 8rpx;
 }
 .peer-row {
-  padding: 18rpx 0;
+  padding: 16rpx 0;
 }
 
 .focus-strip button {
   margin: 10rpx 0;
-  min-height: 64rpx;
-  padding: 0 22rpx;
+  min-height: 62rpx;
+  padding: 0 20rpx;
   font-size: 24rpx;
 }
 .ledger-list {
@@ -409,13 +316,4 @@
 }
 .play-label {
   width: 166rpx;
-}
-.linear .report,
-.supabase .report,
-.claude .report,
-.gemini .report {
-  background: linear-gradient(155deg, var(--tint), var(--surface) 58%);
-}
-.gemini .report .point {
-  border-radius: 48rpx;
 }

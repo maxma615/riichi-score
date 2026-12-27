@@ -269,6 +269,7 @@ export function createApp({
         "/theme.js": ["public/theme.js", "text/javascript"],
         "/art/gemini-tiles.svg": ["public/art/gemini-tiles.svg", "image/svg+xml"],
         "/app.js": ["public/app.js", "text/javascript"],
+        "/visuals.js": ["public/visuals.js", "text/javascript"],
         "/account-name.js": ["public/account-name.js", "text/javascript"],
         "/style.css": ["public/style.css", "text/css"],
         "/art/sparrow.webp": ["public/art/sparrow.webp", "image/webp"],
@@ -291,6 +292,7 @@ export function createApp({
         delete files["/theme.js"];
         delete files["/art/gemini-tiles.svg"];
         delete files["/app.js"];
+        delete files["/visuals.js"];
         delete files["/account-name.js"];
         delete files["/style.css"];
         delete files["/art/sparrow.webp"];

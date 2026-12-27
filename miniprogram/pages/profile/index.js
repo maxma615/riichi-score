@@ -1,13 +1,20 @@
 const { api, avatar, error } = require("../../utils/api");
-const { themedPage } = require("../../theme");
+const { THEMES, saveTheme, themedPage } = require("../../theme");
 themedPage(Page, wx, {
-  data: { name: "", avatar: "", avatarData: "", saving: false },
+  data: { themes: THEMES, name: "", avatar: "", avatarData: "", saving: false },
   async onLoad() {
     try {
       const p = await api("/api/profile");
       this.setData({ name: p.name, avatar: avatar(p.avatar) });
     } catch (e) {
       error(e);
+    }
+  },
+  chooseTheme(e) {
+    try {
+      saveTheme(wx, this, e.currentTarget.dataset.theme);
+    } catch {
+      error(Error("主题保存失败，请检查设备存储空间"));
     }
   },
   name(e) {

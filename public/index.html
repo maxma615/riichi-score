@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="app-base" content="__BASE__" />
-    <meta name="theme-color" content="#f6f2e8" />
+    <meta name="theme-color" content="#f8f6f0" />
     <title>雀叙牌谱 · 日麻记分</title>
     <script src="./theme.js"></script>
     <link rel="stylesheet" href="./style.css" />
@@ -18,7 +18,7 @@
         ><span class="logo" aria-hidden="true">雀</span>雀叙牌谱</a
       >
       <button id="account" aria-label="我的">
-        <svg viewBox="0 0 24 24">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="8" r="4" />
           <path d="M4 21a8 8 0 0 1 16 0" /></svg
         ><span>我的</span><span class="nickname"></span>
@@ -30,6 +30,7 @@
       <section id="room"></section>
       <section id="fu" hidden></section>
       <section id="me" hidden></section>
+      <section id="profile" hidden></section>
     </main>
     <button
       type="button"
@@ -38,7 +39,9 @@
       aria-label="展开导航"
       aria-expanded="false"
     >
-      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
     </button>
     <nav id="navigation" class="bottom-nav" aria-label="功能">
       <button
@@ -47,28 +50,27 @@
         aria-current="page"
         aria-label="线下牌桌"
       >
-        <svg viewBox="0 0 24 24">
-          <rect x="4" y="2" width="16" height="20" rx="4" />
-          <circle cx="9" cy="7" r="1" />
-          <circle cx="15" cy="17" r="1" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <circle cx="9" cy="8" r="1" />
+          <circle cx="15" cy="16" r="1" />
           <circle cx="12" cy="12" r="1" /></svg
         ><span>记分</span>
       </button>
       <button id="me-tab">
-        <svg viewBox="0 0 24 24">
-          <rect x="4" y="3" width="16" height="18" rx="2" />
-          <path d="M8 3v18M11 8h6m-6 4h6m-6 4h4" /></svg
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 19h16M6 16l4-5 4 3 5-7" /></svg
         ><span>战绩</span>
       </button>
       <button id="quick-tab">
-        <svg viewBox="0 0 24 24">
-          <rect x="3" y="3" width="18" height="18" rx="3" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
           <path d="M3 9h18M3 15h18M9 9v12M15 9v12" /></svg
         ><span>符番速查</span>
       </button>
       <button id="fu-tab">
-        <svg viewBox="0 0 24 24">
-          <rect x="4" y="2" width="16" height="20" rx="3" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
           <path
             d="M8 7h8M8 12h.1M12 12h.1M16 12h.1M8 17h.1M12 17h.1M16 17h.1"
           /></svg

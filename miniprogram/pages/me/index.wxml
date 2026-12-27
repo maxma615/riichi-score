@@ -1,27 +1,7 @@
 <view class="page {{theme}}">
   <view class="between report-header">
-    <view class="title">我的战绩</view>
-    <button class="plain" bindtap="profile">编辑资料</button>
-  </view>
-  <view class="card theme-panel">
-    <view class="between theme-head">
-      <view class="small">界面主题</view>
-      <text class="small">点选即刻切换</text>
-    </view>
-    <scroll-view scroll-x="true" class="theme-scroll">
-      <view class="theme-strip">
-        <button wx:for="{{themes}}" wx:key="id" class="theme-option {{theme===item.id?'selected':''}}" data-theme="{{item.id}}" bindtap="chooseTheme" aria-pressed="{{theme===item.id}}">
-          <view class="theme-swatch swatch-{{item.id}}">
-            <image wx:if="{{item.id==='ink'}}" src="/art/sparrow.jpg" mode="aspectFill" aria-hidden="true"/>
-            <image wx:elif="{{item.id==='gemini'}}" src="/art/gemini-tiles.png" mode="aspectFit" aria-hidden="true"/>
-            <text class="swatch-label">日麻记分</text>
-            <text wx:if="{{item.id==='claude'||item.id==='linear'||item.id==='supabase'}}" class="swatch-tile">東</text>
-          </view>
-          <view class="between theme-name"><text>{{item.name}}</text><text wx:if="{{theme===item.id}}" class="theme-check">✓</text></view>
-          <view class="small theme-note">{{item.note}}</view>
-        </button>
-      </view>
-    </scroll-view>
+    <view class="title">战绩</view>
+    <button class="plain" bindtap="profile">我的 ›</button>
   </view>
   <view class="card filter-dock">
     <view class="filter-row">
@@ -67,14 +47,14 @@
   </view>
   <view class="card report" wx:if="{{report}}">
     <view class="analysis-tabs">
-      <button data-tab="trend" bindtap="switchAnalysisTab" class="{{analysisTab==='trend'?'selected':''}}">走势与顺位</button>
-      <button data-tab="combat" bindtap="switchAnalysisTab" class="{{analysisTab==='combat'?'selected':''}}">攻防与打点</button>
-      <button data-tab="peers" bindtap="switchAnalysisTab" class="{{analysisTab==='peers'?'selected':''}}">牌友交锋</button>
+      <button data-tab="trend" bindtap="switchAnalysisTab" class="{{analysisTab==='trend'?'tab-active':''}}">走势与顺位</button>
+      <button data-tab="combat" bindtap="switchAnalysisTab" class="{{analysisTab==='combat'?'tab-active':''}}">攻防与打点</button>
+      <button data-tab="peers" bindtap="switchAnalysisTab" class="{{analysisTab==='peers'?'tab-active':''}}">牌友交锋</button>
     </view>
     <block wx:if="{{analysisTab==='trend'}}">
       <view class="between">
         <button class="plain amount" bindtap="toggleChart">
-          <view class="small">{{compact?'展开走势':'累计净点数 ˄'}}</view>
+          <view class="small">{{compact?'展开走势 ⌄':'累计净点数 ⌃'}}</view>
           <view class="{{report.net>=0?'positive':'negative'}}">{{point?point.total:report.total}}</view>
           <view class="small" wx:if="{{report.tables}}">{{report.tables}}场 {{report.count}}局 · 场均 {{report.avgNet}}</view>
         </button>
@@ -103,7 +83,7 @@
         <view class="rank-track"><view wx:for="{{report.rankSummary.p3.bars}}" wx:key="place" wx:if="{{item.count}}" class="rank-seg-{{item.place}}" style="width:{{item.pct}}%"></view></view>
       </view>
       <view wx:elif="{{report.rankSummary.active.total}}" class="rank-block">
-        <view class="between small"><text>顺位分布（{{report.rankSummary.active.total}} 场）</text><text>一位 {{report.rankSummary.active.firstRate}} · 连对 {{report.rankSummary.active.top2Rate}} · 避末 {{report.rankSummary.active.lastAvoidRate}}</text></view>
+        <view class="between small"><text>顺位分布（{{report.rankSummary.active.total}} 场）</text><text>均顺 {{report.rankSummary.active.avg}} · 一位 {{report.rankSummary.active.firstRate}} · 避末 {{report.rankSummary.active.lastAvoidRate}}</text></view>
         <view class="rank-track"><view wx:for="{{report.rankSummary.active.bars}}" wx:key="place" wx:if="{{item.count}}" class="rank-seg-{{item.place}}" style="width:{{item.pct}}%"></view></view>
         <view class="between small rank-legend"><text wx:for="{{report.rankSummary.active.bars}}" wx:key="place">{{item.label}} {{item.count}}场 ({{item.pct}}%)</text></view>
       </view>
@@ -112,11 +92,11 @@
       <view wx:if="{{!report.count}}" class="empty">当前筛选范围内暂无对局数据。</view>
       <block wx:else>
         <view class="sub-heading">进攻效率</view>
-        <view class="combat-grid"><view wx:for="{{report.combat.attack}}" wx:key="label" class="combat-tile"><view class="small">{{item.label}}</view><view class="combat-val">{{item.value}}</view><view class="small">{{item.sub}}</view></view></view>
+        <view class="combat-grid"><view wx:for="{{report.combat.attack}}" wx:key="label" class="combat-cell"><view class="small">{{item.label}}</view><view class="combat-val">{{item.value}}</view><view class="small">{{item.sub}}</view></view></view>
         <view class="sub-heading">防守与控场</view>
-        <view class="combat-grid"><view wx:for="{{report.combat.defense}}" wx:key="label" class="combat-tile"><view class="small">{{item.label}}</view><view class="combat-val">{{item.value}}</view><view class="small">{{item.sub}}</view></view></view>
+        <view class="combat-grid"><view wx:for="{{report.combat.defense}}" wx:key="label" class="combat-cell"><view class="small">{{item.label}}</view><view class="combat-val">{{item.value}}</view><view class="small">{{item.sub}}</view></view></view>
         <view class="sub-heading">立直专项</view>
-        <view class="combat-grid"><view wx:for="{{report.combat.riichi}}" wx:key="label" class="combat-tile"><view class="small">{{item.label}}</view><view class="combat-val">{{item.value}}</view><view class="small">{{item.sub}}</view></view></view>
+        <view class="combat-grid"><view wx:for="{{report.combat.riichi}}" wx:key="label" class="combat-cell"><view class="small">{{item.label}}</view><view class="combat-val">{{item.value}}</view><view class="small">{{item.sub}}</view></view></view>
         <block wx:if="{{report.combat.tierTotal}}">
           <view class="sub-heading">和牌打点分布（{{report.combat.tierTotal}} 次）</view>
           <view wx:for="{{report.combat.tiers}}" wx:key="id" class="tier-row">
@@ -127,9 +107,9 @@
         </block>
         <block wx:if="{{report.combat.dealerVsChild.hasData}}">
           <view class="sub-heading">庄闲表现对比</view>
-          <view class="combat-grid">
-            <view class="combat-tile"><view class="combat-val">坐庄 · {{report.combat.dealerVsChild.dealer.hands}}局</view><view class="small">和 {{report.combat.dealerVsChild.dealer.winRate}} · 铳 {{report.combat.dealerVsChild.dealer.dealinRate}}</view><view class="small">均 {{report.combat.dealerVsChild.dealer.avgDelta}} · 最长 {{report.combat.dealerVsChild.dealer.maxStreak}}连</view></view>
-            <view class="combat-tile"><view class="combat-val">闲家 · {{report.combat.dealerVsChild.child.hands}}局</view><view class="small">和 {{report.combat.dealerVsChild.child.winRate}} · 铳 {{report.combat.dealerVsChild.child.dealinRate}}</view><view class="small">均 {{report.combat.dealerVsChild.child.avgDelta}}</view></view>
+          <view class="combat-grid dealer-split">
+            <view class="combat-cell"><view class="combat-val">坐庄 · {{report.combat.dealerVsChild.dealer.hands}}局</view><view class="small">和 {{report.combat.dealerVsChild.dealer.winRate}} · 铳 {{report.combat.dealerVsChild.dealer.dealinRate}}</view><view class="small">均 {{report.combat.dealerVsChild.dealer.avgDelta}} · 最长 {{report.combat.dealerVsChild.dealer.maxStreak}}连</view></view>
+            <view class="combat-cell"><view class="combat-val">闲家 · {{report.combat.dealerVsChild.child.hands}}局</view><view class="small">和 {{report.combat.dealerVsChild.child.winRate}} · 铳 {{report.combat.dealerVsChild.child.dealinRate}}</view><view class="small">均 {{report.combat.dealerVsChild.child.avgDelta}}</view></view>
           </view>
         </block>
       </block>
@@ -137,11 +117,11 @@
     <block wx:if="{{analysisTab==='peers'}}">
       <view wx:if="{{!sortedPeers.length}}" class="empty">当前筛选范围内暂无同桌牌友数据。</view>
       <block wx:else>
-        <view class="combat-grid">
-          <view class="combat-tile"><view class="small">同桌带福之人</view><view class="combat-val">{{report.bestPeer?report.bestPeer.name:'暂无'}}</view><view class="positive" wx:if="{{report.bestPeer}}">{{report.bestPeer.netText}}</view></view>
-          <view class="combat-tile"><view class="small">同桌带负之人</view><view class="combat-val">{{report.worstPeer?report.worstPeer.name:'暂无'}}</view><view class="negative" wx:if="{{report.worstPeer}}">{{report.worstPeer.netText}}</view></view>
-          <view class="combat-tile"><view class="small">直接荣和净赚</view><view class="combat-val">{{report.preyPeer?report.preyPeer.name:'暂无'}}</view><view class="positive" wx:if="{{report.preyPeer}}">{{report.preyPeer.directText}}</view></view>
-          <view class="combat-tile"><view class="small">直接放铳克星</view><view class="combat-val">{{report.nemesisPeer?report.nemesisPeer.name:'暂无'}}</view><view class="negative" wx:if="{{report.nemesisPeer}}">{{report.nemesisPeer.directText}}</view></view>
+        <view class="combat-grid peer-hl-grid">
+          <view class="combat-cell"><view class="small">同桌带福之人</view><view class="combat-val">{{report.bestPeer?report.bestPeer.name:'暂无'}}</view><view class="positive" wx:if="{{report.bestPeer}}">{{report.bestPeer.netText}}</view></view>
+          <view class="combat-cell"><view class="small">同桌带负之人</view><view class="combat-val">{{report.worstPeer?report.worstPeer.name:'暂无'}}</view><view class="negative" wx:if="{{report.worstPeer}}">{{report.worstPeer.netText}}</view></view>
+          <view class="combat-cell"><view class="small">直接荣和净赚</view><view class="combat-val">{{report.preyPeer?report.preyPeer.name:'暂无'}}</view><view class="positive" wx:if="{{report.preyPeer}}">{{report.preyPeer.directText}}</view></view>
+          <view class="combat-cell"><view class="small">直接放铳克星</view><view class="combat-val">{{report.nemesisPeer?report.nemesisPeer.name:'暂无'}}</view><view class="negative" wx:if="{{report.nemesisPeer}}">{{report.nemesisPeer.directText}}</view></view>
         </view>
         <view class="filter-row peer-sort">
           <button data-sort="net" bindtap="sortPeers" class="{{peerSort==='net'?'selected':''}}">按同桌净点</button>
@@ -150,7 +130,7 @@
         </view>
         <view class="small">点击牌友可直接筛选共同牌桌与走势。</view>
         <button wx:for="{{sortedPeers}}" wx:key="id" class="game peer-row" data-name="{{item.name}}" bindtap="filterPeer">
-          <view class="game-copy"><view>{{item.name}}</view><view class="small">{{item.tables}}场 · {{item.hands}}局 · 荣和{{item.ronWins}}/放铳{{item.ronLosses}}</view></view>
+          <view class="game-copy"><view>{{item.name}}</view><view class="small">{{item.tables}}场 · {{item.hands}}局 · 荣{{item.ronWins}}/铳{{item.ronLosses}}</view></view>
           <view class="play-net"><view class="{{item.net>=0?'positive':'negative'}}">{{item.netText}}</view><view class="small {{item.directNet>=0?'positive':'negative'}}">直击 {{item.directText}}</view></view>
         </button>
       </block>

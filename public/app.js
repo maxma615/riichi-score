@@ -14,6 +14,20 @@ import { searchYaku } from "./yaku.js";
 import { lookup } from "./lookup.js";
 import { calculateFu } from "./fu.js";
 import { abortOptions, targetPoints, points, FU } from "./scoring.js";
+import {
+  heroTableSvg,
+  tableModeSvg,
+  roundModeSvg,
+  riichiStickSvg,
+  honbaStickSvg,
+  outcomeIconSvg,
+  metricIconSvg,
+  meldDiagramSvg,
+  waitDiagramSvg,
+  pairDiagramSvg,
+  rankDonutSvg,
+  themePreviewSvg,
+} from "./visuals.js";
 const base = document.querySelector("meta[name=app-base]").content;
 const $ = (s) => document.querySelector(s),
   esc = (s) =>
@@ -114,15 +128,27 @@ railToggle.onclick = () => {
   railToggle.setAttribute("aria-label", expanded ? "收起导航" : "展开导航");
 };
 
+let activeTab = "room";
+let previousTab = "room";
 function tab(name) {
-  for (const key of ["quick", "room", "fu", "me"]) {
-    $("#" + key).hidden = key !== name;
-    $("#" + key + "-tab").classList.toggle("active", key === name);
+  if (name !== "profile") previousTab = name;
+  activeTab = name;
+  for (const key of ["quick", "room", "fu", "me", "profile"]) {
+    const sec = $("#" + key);
+    if (sec) sec.hidden = key !== name;
     const button = $("#" + key + "-tab");
-    if (key === name) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
+    if (button) {
+      button.classList.toggle("active", key === name);
+      if (key === name) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
   }
-
+  const acct = $("#account");
+  if (acct) {
+    acct.classList.toggle("active", name === "profile");
+    if (name === "profile") acct.setAttribute("aria-current", "page");
+    else acct.removeAttribute("aria-current");
+  }
   window.scrollTo(0, 0);
 }
 $("#quick-tab").onclick = () => tab("quick");
@@ -168,16 +194,16 @@ function renderQuick() {
     <div class="quick-context"><div><span class="context-label">桌型</span>${chips(
       "players",
       [
-        [4, "四人"],
-        [3, "三人"],
+        [4, `${tableModeSvg(4)}<span>四人</span>`],
+        [3, `${tableModeSvg(3)}<span>三人</span>`],
       ],
-    )}</div><div><span class="context-label">本场</span><div class="counter" aria-label="调整本场"><button id="honba-minus" aria-label="减少一本场" ${quick.honba === 0 ? "disabled" : ""}>−</button><strong>${quick.honba} 本场</strong><button id="honba-plus" aria-label="增加一本场" ${quick.honba === 100 ? "disabled" : ""}>＋</button></div></div></div>
+    )}</div><div><span class="context-label">本场 ${honbaStickSvg()}</span><div class="counter" aria-label="调整本场"><button id="honba-minus" aria-label="减少一本场" ${quick.honba === 0 ? "disabled" : ""}>−</button><strong>${quick.honba} 本场</strong><button id="honba-plus" aria-label="增加一本场" ${quick.honba === 100 ? "disabled" : ""}>＋</button></div></div></div>
     <div class="lookup-switches">${chips("dealer", [
       [false, "闲家"],
       [true, "庄家"],
     ])}${chips("method", [
-      ["ron", "荣和"],
-      ["tsumo", "自摸"],
+      ["ron", `${outcomeIconSvg("ron")}<span>荣和</span>`],
+      ["tsumo", `${outcomeIconSvg("tsumo")}<span>自摸</span>`],
     ])}</div>
     <div class="result lookup-result" aria-live="polite">${view.result ? `<div class="selection-label">${quick.dealer ? "庄家" : "闲家"} · ${view.result.selection}</div><strong>${view.result.totalText}<small> 点</small></strong><p>${view.result.payment}</p>` : `<p>${esc(view.error)}</p>`}</div>
     <div class="table-caption"><span>${view.legend}</span><span>${quick.players}人 · ${quick.honba}本场</span></div>
@@ -283,18 +309,21 @@ function renderRoom() {
     const choices = (key, values) =>
       `<div class="choice-row entry-choices">${values.map(([value, label]) => `<button type="button" data-entry-key="${key}" data-entry-value="${value}" class="${entryOptions[key] === value ? "selected" : ""}" aria-pressed="${entryOptions[key] === value}">${label}</button>`).join("")}</div>`;
     $("#room").innerHTML = `<div class="welcome">
-        <h1>${join ? "加入牌桌" : "日麻记分"}<span class="seal" aria-hidden="true">立直</span></h1>
-        ${join ? "" : `<div class="winds" aria-label="${entryOptions.players}人桌座风">${Array.from("東南西北").slice(0, entryOptions.players).map(windTile).join("")}</div>`}
+        <div class="welcome-copy">
+          <h1>${join ? "加入牌桌" : "日麻记分"}<span class="seal" aria-hidden="true">立直</span></h1>
+          ${join ? "" : `<div class="winds" aria-label="${entryOptions.players}人桌座风">${Array.from("東南西北").slice(0, entryOptions.players).map(windTile).join("")}</div>`}
+        </div>
+        ${join ? "" : heroTableSvg(entryOptions.players, entryOptions.rounds)}
       </div>
       <div class="card setup"><form id="entry"><label ${user && !join ? "hidden" : ""}>我的昵称<input id="name" placeholder="输入你的昵称" autocomplete="username" maxlength="24" required value="${esc(user?.name ?? nameDraft)}" ${user ? "readonly" : ""}></label>${
         join
           ? ""
           : `<div class="settings"><div><h3>桌型</h3>${choices("players", [
-              [4, "四人日麻<small>25,000 起点</small>"],
-              [3, "三人日麻<small>35,000 起点</small>"],
+              [4, `${tableModeSvg(4)}<span class="choice-text">四人日麻<small>25,000</small></span>`],
+              [3, `${tableModeSvg(3)}<span class="choice-text">三人日麻<small>35,000</small></span>`],
             ])}</div><div><h3>场长</h3>${choices("rounds", [
-              [1, "东风场"],
-              [2, "半庄 · 东南场"],
+              [1, `${roundModeSvg(1)}<span class="choice-text">东风场</span>`],
+              [2, `${roundModeSvg(2)}<span class="choice-text">半庄 · 东南场</span>`],
             ])}</div></div><div class="rule-options">${[
               ["kiriage", "切上满贯", "4番30符 / 3番60符"],
               ["kazoe", "累计役满", "13番起"],
@@ -397,17 +426,17 @@ function renderRoom() {
   $("#room").innerHTML = `
     ${!followRoom ? `<button class="text-button" id="back-history"><span>‹ 返回战绩</span><small>${esc(localStamp(room.history.at(-1)?.createdAt??room.createdAt??null).slice(0,10))}　我的净点 ${signed(room.scores[room.mySeat]-room.rules.start)}</small></button>` : ""}
     <div class="card scoreboard ${room.finished ? "finished-summary" : ""}">
-      <div class="row"><div><p class="eyebrow">${esc(localStamp(room.history.at(-1)?.createdAt ?? room.createdAt ?? null))}　${n === 4 ? "四人日麻" : "三人日麻 · 自摸损"} · ${room.rules.rounds === 1 ? "东风场" : room.rules.rounds === 2 ? "半庄" : "自由场"}</p><h2>${room.finished ? "牌局已结束 · 本场结算" : roundLabel(room.hand, n)}</h2></div><div class="actions"><button id="back-home">回到主页</button>${room.finished ? "" : '<button id="share">扫码入桌</button>'}</div></div>
+      <div class="row"><div><p class="eyebrow">${esc(localStamp(room.history.at(-1)?.createdAt ?? room.createdAt ?? null))}　${n === 4 ? "四人日麻" : "三人日麻 · 自摸损"} · ${room.rules.rounds === 1 ? "东风场" : room.rules.rounds === 2 ? "半庄" : "自由场"}</p><h2>${room.finished ? "牌局已结束 · 本场结算" : roundLabel(room.hand, n)}</h2></div><div class="actions"><button id="back-home">回到主页</button>${room.finished ? "" : `<button id="share">${metricIconSvg("qr")}<span>扫码入桌</span></button>`}</div></div>
       ${
         room.finished
           ? `${match.result ? `<div class="next-round match-end">${esc(match.result)}</div>` : ""}<div class="final-ranking">${ranking.map((r, i) => `<div class="ranking-row"><span class="rank-number">${i + 1}</span><b>${esc(r.name)}${r.seat === room.mySeat ? '<span class="badge">你</span>' : ""}</b><span>${r.score.toLocaleString()}<small>总点数</small></span><strong class="${r.net >= 0 ? "positive" : "negative"}">${r.net > 0 ? "+" : ""}${r.net.toLocaleString()}<small>净点数</small></strong></div>`).join("")}</div><button id="rematch" class="primary rematch-button" data-submit>${room.nextRoomId ? "进入下一场牌桌" : "原班人马再开一场"}</button>${room.pot ? `<p>未领取供托 ${room.pot} 根</p>` : ""}`
           : `
       ${preparing ? `<div class="round-status setup-progress" role="status"><strong>${n - missing}<small> / ${n} 人</small></strong><div><b>${missing ? "还差 " + missing + " 人" : "请选择起庄玩家"}</b><span>${missing ? "扫码入桌，或点空位填写玩家" : "按出牌顺序排好座位，庄家坐东"}</span></div></div>` : `<div class="round-status"><strong>${room.honba}<small> 本场</small></strong><div><b>${esc(status.label)}</b><span>${room.dealerSelected === false ? "待选择起庄玩家" : "庄家 · " + esc(status.dealerName)}</span></div></div>`}
-      <p class="muted"><span class="riichi-stick" aria-hidden="true"></span>供托 ${room.pot} 根 · ${room.rules.kiriage ? "切上满贯" : "不切上满贯"} · ${room.rules.kazoe ? "累计役满" : "13番起三倍满"}</p>
+      <p class="muted stick-row">${riichiStickSvg()}<span>供托 ${room.pot} 根 · ${room.rules.kiriage ? "切上满贯" : "不切上满贯"} · ${room.rules.kazoe ? "累计役满" : "13番起三倍满"}</span></p>
       ${match.rule ? `<p class="match-rule${match.inExtra ? " extra" : ""}">${match.rule}</p>` : ""}
       <div class="score-grid">${room.scores.map((score, seat) => `<div class="seat ${room.dealerSelected !== false && room.dealer === seat ? "dealer" : ""}"><p>${room.dealerSelected === false ? "" : windTile("東南西北"[(seat - room.dealer + n) % n])}${esc(seatName(seat))}${room.dealerSelected !== false && room.dealer === seat ? '<span class="badge">庄</span>' : ""}${seat === room.mySeat ? '<span class="self-sign">你</span>' : ""}</p><strong>${score.toLocaleString()}</strong><span ${settingUp ? "hidden" : ""} class="${score >= room.rules.start ? "positive" : "negative"}">${score >= room.rules.start ? "+" : ""}${(score - room.rules.start).toLocaleString()}</span>${settingUp ? (!room.members[seat] ? `<button data-add="${seat}">填写玩家</button>` : seat !== room.mySeat ? `<button class="quiet-button" data-remove="${seat}">更换玩家</button>` : "") : ""}</div>`).join("")}</div>
       ${settingUp ? `<div class="pre-game"><div class="choice-row"><button data-length="1" aria-pressed="${room.rules.rounds === 1}" class="${room.rules.rounds === 1 ? "selected" : ""}">东风场</button><button data-length="2" aria-pressed="${room.rules.rounds === 2}" class="${room.rules.rounds === 2 ? "selected" : ""}">半庄 · 东南场</button></div><div class="actions"><button id="sort-seats">调整座位</button><button id="pick-dealer" ${missing ? "disabled" : ""} class="${!missing && preparing ? "primary" : ""}">${room.dealerSelected === false ? "选择起庄玩家" : "更改起庄玩家"}</button></div></div>` : ""}
-      <div class="actions"><button id="record" class="${preparing ? "" : "primary"}">记一局</button><button id="finish">结束牌局</button></div>`
+      <div class="actions"><button id="record" class="${preparing ? "" : "primary"}">${metricIconSvg("plus")}<span>记一局</span></button><button id="finish">${metricIconSvg("flag")}<span>结束牌局</span></button></div>`
       }
     </div>
     <div class="card circles">
@@ -837,7 +866,7 @@ function openRecord() {
   recordKind = "win";
   modal({
     title: `${roundLabel(room.hand, room.rules.players)} · 记一局`,
-    body: `<div class="record-status"><b>${room.honba} 本场</b><span>${esc(roundStatus(room).label)} · 庄家 ${esc(roundStatus(room).dealerName)}</span></div><form id="record-form"><div class="choice-row result-types"><button type="button" data-result="win">和牌</button><button type="button" data-result="draw">荒牌流局</button><button type="button" data-result="abort">途中流局</button><button type="button" data-result="chombo">诈胡</button></div><div id="record-fields"></div><div id="riichi-field" class="divider"><p class="muted"><span class="riichi-stick" aria-hidden="true"></span>本局立直 · 每人1000点</p><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-riichi-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div></div><div id="preview"></div><div class="record-sticky"><div id="record-sticky-summary" class="record-sticky-summary"><strong>请选择本局结果</strong><span>实时预览将在下方同步</span></div><button class="primary" data-submit>确认记分</button></div></form>`,
+    body: `<div class="record-status"><b>${room.honba} 本场</b><span>${esc(roundStatus(room).label)} · 庄家 ${esc(roundStatus(room).dealerName)}</span></div><form id="record-form"><div class="choice-row result-types"><button type="button" data-result="win">${outcomeIconSvg("win")}<span>和牌</span></button><button type="button" data-result="draw">${outcomeIconSvg("draw")}<span>荒牌流局</span></button><button type="button" data-result="abort">${outcomeIconSvg("abort")}<span>途中流局</span></button><button type="button" data-result="chombo">${outcomeIconSvg("chombo")}<span>诈胡</span></button></div><div id="record-fields"></div><div id="riichi-field" class="divider"><p class="muted stick-row">${riichiStickSvg()}<span>本局立直 · 每人1000点</span></p><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-riichi-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div></div><div id="preview"></div><div class="record-sticky"><div id="record-sticky-summary" class="record-sticky-summary"><strong>请选择本局结果</strong><span>实时预览将在下方同步</span></div><button class="primary" data-submit>确认记分</button></div></form>`,
   });
   document.querySelectorAll("[data-result]").forEach(
     (b) =>
@@ -977,7 +1006,7 @@ function recordFields() {
     return;
   }
   $("#record-fields").innerHTML = win
-    ? `<h2 class="record-question">谁和牌了？</h2><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-winner-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div><div id="method-choice"><h3>怎么和的？</h3><div class="choice-row"><button type="button" data-method="tsumo">自摸</button><button type="button" data-method="ron">荣和</button></div></div><div id="loser-choice"><h3>谁放铳了？</h3><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-loser-seat="${s}">${esc(seatName(s))}</button>`).join("")}</div></div><div id="winning-details">${room.members.map((m, s) => winnerInputs(s, true)).join("")}</div>`
+    ? `<h2 class="record-question">谁和牌了？</h2><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-winner-seat="${s}" aria-pressed="false">${esc(seatName(s))}</button>`).join("")}</div><div id="method-choice"><h3>怎么和的？</h3><div class="choice-row"><button type="button" data-method="tsumo">${outcomeIconSvg("tsumo")}<span>自摸</span></button><button type="button" data-method="ron">${outcomeIconSvg("ron")}<span>荣和</span></button></div></div><div id="loser-choice"><h3>谁放铳了？</h3><div class="choice-row winner-picker">${room.members.map((m, s) => `<button type="button" data-loser-seat="${s}">${esc(seatName(s))}</button>`).join("")}</div></div><div id="winning-details">${room.members.map((m, s) => winnerInputs(s, true)).join("")}</div>`
     : kind === "draw"
       ? `<h2 class="record-question">谁听牌了？</h2><div class="player-checks">${room.members.map((m, s) => `<button type="button" class="player-toggle" data-tenpai-seat="${s}" aria-pressed="${recordDraft.tenpai.includes(s)}">${esc(seatName(s))}</button>`).join("")}</div>`
       : '<h2 class="record-question">途中流局</h2><p>庄家连庄，本场加一，供托保留。不结算听牌罚符。</p>';
@@ -1316,16 +1345,16 @@ function renderFu() {
     ])}${
       fuForm.special === "normal"
         ? `<h3>雀头（对子）</h3>${choices("pair", [
-            [0, "非役牌 +0符"],
-            [2, "役牌 +2符"],
-            [4, "连风（自风＋场风） +4符"],
+            [0, `${pairDiagramSvg(0)}<span>非役牌 +0符</span>`],
+            [2, `${pairDiagramSvg(2)}<span>役牌 +2符</span>`],
+            [4, `${pairDiagramSvg(4)}<span>连风（自风＋场风） +4符</span>`],
           ])}<h3>听牌形</h3>${choices("wait", [
-            [0, "两面 / 双碰 +0符"],
-            [2, "边张 / 嵌张 / 单骑 +2符"],
+            [0, `${waitDiagramSvg(0)}<span>两面 / 双碰 +0符</span>`],
+            [2, `${waitDiagramSvg(2)}<span>边张 / 嵌张 / 单骑 +2符</span>`],
           ])}<h3>刻子与杠子</h3>${fuForm.melds
             .map(
               (m, i) =>
-                `<div class="fu-meld"><h3>第${i + 1}组</h3><div class="choice-grid">${[
+                `<div class="fu-meld"><h3>第${i + 1}组</h3><div class="choice-grid meld-grid">${[
                   ["openTriplet", "明刻 2/4符"],
                   ["closedTriplet", "暗刻 4/8符"],
                   ["openKan", "明杠 8/16符"],
@@ -1333,7 +1362,7 @@ function renderFu() {
                 ]
                   .map(
                     ([value, label]) =>
-                      `<button data-meld="${i}" data-value="${value}" class="${m.type === value ? "selected" : ""}" aria-pressed="${m.type === value}">${label}</button>`,
+                      `<button class="meld-btn${m.type === value ? " selected" : ""}" data-meld="${i}" data-value="${value}" aria-pressed="${m.type === value}">${meldDiagramSvg(value, m.terminal)}<span>${label}</span></button>`,
                   )
                   .join(
                     "",
@@ -1415,7 +1444,7 @@ function renderFu() {
     };
 }
 $("#me-tab").onclick = () => showHistory();
-$("#account").onclick = () => showHistory();
+$("#account").onclick = () => showProfile();
 
 function openReview(id, index) {
   task(async () => {
@@ -1549,27 +1578,62 @@ function gameButton(g, recent = false) {
 }
 const editProfileButton = `<button id="edit-profile" aria-haspopup="dialog">
 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>改昵称</button>`;
-function themePanel(guest = false) {
+function showProfile() {
+  tab("profile");
+  renderProfile();
+}
+function renderProfile() {
+  const host = $("#profile");
   const selected = document.documentElement.dataset.theme || "ink";
   const choices = window.RIICHI_THEMES || [
     { id: "ink", name: "松间水墨", note: "宣纸 · 松绿" },
-    { id: "gemini", name: "Gemini", note: "暖白 · 天空蓝" },
+    { id: "gemini", name: "Google 浅白", note: "纯白 · 谷歌蓝" },
     { id: "claude", name: "Claude", note: "象牙纸 · 陶土" },
     { id: "linear", name: "Linear", note: "深空夜 · 紫蓝" },
     { id: "supabase", name: "Supabase", note: "夜翠桌 · 翡翠" },
   ];
-  return `<section class="card theme-panel theme-strip-card${guest ? " guest-theme" : ""}" aria-label="界面主题">
-    <div class="between theme-panel-head"><h2>界面主题</h2><p id="theme-status" class="muted" role="status">点选即刻切换，保存于本机</p></div>
-    <div class="theme-options">${choices
-      .map(
-        ({ id, name, note }) => `
-      <button type="button" data-set-theme="${id}" aria-pressed="${selected === id}" aria-label="${name}">
-        <span class="sample" aria-hidden="true">日麻<br>记分</span>
-        <span class="theme-caption">${name}<small>${note}</small></span>
-      </button>`,
-      )
-      .join("")}</div>
-  </section>`;
+  host.innerHTML = `<div class="between page-heading profile-heading">
+      <button type="button" id="profile-back" class="text-button">‹ 返回</button>
+      <h1 class="ledger-title">我的</h1>
+      <span class="profile-spacer" aria-hidden="true"></span>
+    </div>
+    <section class="profile-band" aria-label="个人资料">
+      <div class="band-head"><h2>账号</h2><small class="muted">${user ? "所有牌桌同步此昵称" : "登录后可同步战绩与牌桌"}</small></div>
+      ${
+        user
+          ? `<div class="identity-line"><div class="identity-user"><span class="avatar-badge" aria-hidden="true">${esc(user.name.slice(0, 1))}</span><div><b>${esc(user.name)}</b><small class="muted">本机已登录</small></div></div>${editProfileButton}</div>`
+          : `<div id="profile-login"></div>`
+      }
+    </section>
+    <section class="profile-band" aria-label="界面主题">
+      <div class="band-head"><h2>${metricIconSvg("palette")}<span>界面主题</span></h2><p id="theme-status" class="muted" role="status">点选即刻切换，保存于本机</p></div>
+      <div class="theme-options">${choices
+        .map(
+          ({ id, name, note }) => `
+        <button type="button" data-set-theme="${id}" aria-pressed="${selected === id}" aria-label="${name}">
+          ${themePreviewSvg(id)}
+          <span class="theme-caption">${name}<small>${note}</small></span>
+        </button>`,
+        )
+        .join("")}</div>
+    </section>`;
+  $("#profile-back").onclick = () => {
+    const dest = previousTab === "profile" ? "room" : previousTab;
+    if (dest === "me") {
+      if ($("#me").childElementCount) tab("me");
+      else showHistory();
+    } else {
+      tab(dest);
+      if (dest === "room") renderRoom();
+      else if (dest === "fu") renderFu();
+      else if (dest === "quick") renderQuick();
+    }
+  };
+  if (user) {
+    $("#edit-profile").onclick = openEditProfile;
+  } else {
+    mountAccountName($("#profile-login"), { api, changed: accountNameChanged });
+  }
 }
 function openEditProfile() {
   if (!user) return;
@@ -1583,17 +1647,25 @@ function openEditProfile() {
 function renderRankBlock(title, pack) {
   if (!pack.total) return "";
   return `<div class="rank-section">
-    <div class="rank-head"><span>${title}（${pack.total} 场完赛 · 均顺 <b>${pack.avg}</b>）</span><span>一位 <b>${pack.firstRate}</b> · 连对 <b>${pack.top2Rate}</b> · 避末 <b>${pack.lastAvoidRate}</b></span></div>
-    <div class="rank-bar-track">${pack.bars.map((b) => (b.count ? `<span class="rank-seg-${b.place}" data-pct="${b.pct}" title="${b.label} ${b.count}场 (${b.pct}%)"></span>` : "")).join("")}</div>
-    <div class="rank-legend">${pack.bars.map((b) => `<span><i class="rank-seg-${b.place}"></i>${b.label} <b>${b.count}</b> (${b.pct}%)</span>`).join("")}</div>
+    <div class="rank-visual-row">
+      ${rankDonutSvg(pack.bars, pack.avg)}
+      <div class="rank-detail-col">
+        <div class="rank-head"><span>${title}（${pack.total} 场）</span><span>一位 <b>${pack.firstRate}</b> · 连对 <b>${pack.top2Rate}</b> · 避末 <b>${pack.lastAvoidRate}</b></span></div>
+        <div class="rank-bar-track">${pack.bars.map((b) => (b.count ? `<span class="rank-seg-${b.place}" data-pct="${b.pct}" title="${b.label} ${b.count}场 (${b.pct}%)"></span>` : "")).join("")}</div>
+        <div class="rank-legend">${pack.bars.map((b) => `<span><i class="rank-seg-${b.place}"></i>${b.label} <b>${b.count}</b> (${b.pct}%)</span>`).join("")}</div>
+      </div>
+    </div>
   </div>`;
+}
+function parseRatePct(text) {
+  const m = String(text ?? "").match(/(\d+(?:\.\d+)?)%/);
+  return m ? Math.min(100, Math.max(0, Number(m[1]))) : null;
 }
 async function renderMe(cachedGames) {
   const me = $("#me");
   if (!user) {
-    me.innerHTML = `<div class="between page-heading guest-heading"><h1 class="ledger-title">我的</h1></div>
-      ${themePanel(true)}
-      <div class="welcome login-intro"><h2>我的战绩</h2><p>登录后查看过去的牌桌、走势与多维分析。</p></div><div id="login"></div>`;
+    me.innerHTML = `<div class="between page-heading guest-heading"><h1 class="ledger-title">战绩</h1></div>
+      <div class="guest-prompt"><h2>我的战绩</h2><p class="muted">登录后查看过去的牌桌、走势与多维分析。</p></div><div id="login"></div>`;
     mountAccountName($("#login"), { api, changed: accountNameChanged });
     return;
   }
@@ -1623,9 +1695,8 @@ async function renderMe(cachedGames) {
     .slice(0, 6)
     .map(([name]) => name);
 
-  me.innerHTML = `<div class="between page-heading me-header"><h1 class="ledger-title">我的战绩</h1>${editProfileButton}</div>
-    ${themePanel()}
-    <section class="card filter-dock" aria-label="战绩筛选">
+  me.innerHTML = `<div class="between page-heading me-header"><h1 class="ledger-title">战绩</h1></div>
+    <section class="filter-dock" aria-label="战绩筛选">
       <div class="filter-row">
         <div class="time-pills">
           <button type="button" data-range="month">按月</button>
@@ -1641,13 +1712,13 @@ async function renderMe(cachedGames) {
       </div>
       <div class="filter-row">
         <button type="button" data-players="0">全部桌型</button>
-        <button type="button" data-players="4">四麻</button>
-        <button type="button" data-players="3">三麻</button>
-        <button type="button" id="refine" class="filter-refine-btn" aria-controls="search-tools">更多筛选</button>
+        <button type="button" data-players="4">${tableModeSvg(4)}<span>四麻</span></button>
+        <button type="button" data-players="3">${tableModeSvg(3)}<span>三麻</span></button>
+        <button type="button" id="refine" class="filter-refine-btn" aria-controls="search-tools">${metricIconSvg("filter")}<span>更多筛选</span></button>
       </div>
       <div id="search-tools" hidden>
         <div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="搜索牌友" placeholder="搜牌友，多人用空格分隔" value="${esc(filters.query)}"></div>
-        ${topPeers.length ? `<div class="peer-quick-chips"><small>常打牌友：</small>${topPeers.map((n) => `<button type="button" data-quick-peer="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
+        ${topPeers.length ? `<div class="peer-quick-chips"><small>常打牌友</small>${topPeers.map((n) => `<button type="button" data-quick-peer="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
         <div class="filters">
           <div class="choice-row">
             <button type="button" data-rounds="0">全部场长</button>
@@ -1665,9 +1736,9 @@ async function renderMe(cachedGames) {
     <div class="review-grid"><aside>
     <div class="card performance">
       <div class="analysis-tabs" role="tablist" aria-label="战绩分析维度">
-        <button type="button" data-atab="trend">走势与顺位</button>
-        <button type="button" data-atab="combat">攻防与打点</button>
-        <button type="button" data-atab="peers">牌友交锋</button>
+        <button type="button" data-atab="trend">${metricIconSvg("trend")}<span>走势与顺位</span></button>
+        <button type="button" data-atab="combat">${metricIconSvg("combat")}<span>攻防与打点</span></button>
+        <button type="button" data-atab="peers">${metricIconSvg("peers")}<span>牌友交锋</span></button>
       </div>
       <div id="panel-trend">
         <div class="between">
@@ -1702,8 +1773,6 @@ async function renderMe(cachedGames) {
       <div id="games"></div>
     </section></div>`;
 
-  $("#edit-profile").onclick = openEditProfile;
-
   const showFilters = () => {
     $("#search-tools").hidden = !filters.refine;
     $("#refine").setAttribute("aria-expanded", String(!!filters.refine));
@@ -1711,10 +1780,10 @@ async function renderMe(cachedGames) {
       (filters.query.trim() ? 1 : 0) +
       (filters.rounds ? 1 : 0) +
       (filters.status ? 1 : 0);
-    $("#refine").textContent = filters.refine
-      ? "收起筛选"
+    $("#refine span").textContent = filters.refine
+      ? "收起"
       : extras
-        ? `更多筛选 (${extras})`
+        ? `筛选 (${extras})`
         : "更多筛选";
     $("#refine").classList.toggle("active", extras > 0);
   };
@@ -1868,10 +1937,10 @@ async function renderMe(cachedGames) {
       refresh();
     };
     $("#rates").innerHTML = model.stats
-      .map(
-        ([title, value, caption]) =>
-          `<div><small>${title}</small><b>${value}</b><small>${caption}</small></div>`,
-      )
+      .map(([title, value, caption]) => {
+        const pct = parseRatePct(value);
+        return `<div><small>${title}</small><b>${value}</b>${pct != null ? `<span class="micro-track"><i class="micro-fill" data-pct="${pct}"></i></span>` : ""}<small>${caption}</small></div>`;
+      })
       .join("");
     const rs = model.rankSummary;
     $("#rank-bars").innerHTML = rs.mixed
@@ -1883,13 +1952,22 @@ async function renderMe(cachedGames) {
 
     // Tab 2: Combat & Tiers
     const cb = model.combat;
-    const tileGrid = (items) =>
-      `<div class="combat-grid">${items.map((x) => `<div class="combat-tile"><small>${x.label}</small><b>${x.value}</b><small>${x.sub}</small></div>`).join("")}</div>`;
+    const metricGrid = (items) =>
+      `<div class="combat-grid">${items
+        .map((x) => {
+          const pct = parseRatePct(x.value);
+          return `<div class="combat-cell"><small>${x.label}</small><b>${x.value}</b>${pct != null ? `<span class="micro-track"><i class="micro-fill" data-pct="${pct}"></i></span>` : ""}<small>${x.sub}</small></div>`;
+        })
+        .join("")}</div>`;
     const dc = cb.dealerVsChild;
+    const dWin = parseRatePct(dc.dealer.winRate) ?? 0;
+    const cWin = parseRatePct(dc.child.winRate) ?? 0;
+    const dDeal = parseRatePct(dc.dealer.dealinRate) ?? 0;
+    const cDeal = parseRatePct(dc.child.dealinRate) ?? 0;
     $("#panel-combat").innerHTML = model.count
-      ? `<div class="combat-block"><h3>进攻效率</h3>${tileGrid(cb.attack)}</div>
-         <div class="combat-block"><h3>防守与控场</h3>${tileGrid(cb.defense)}</div>
-         <div class="combat-block"><h3>立直专项</h3>${tileGrid(cb.riichi)}</div>
+      ? `<div class="combat-block"><h3>${metricIconSvg("attack")}<span>进攻效率</span></h3>${metricGrid(cb.attack)}</div>
+         <div class="combat-block"><h3>${metricIconSvg("defense")}<span>防守与控场</span></h3>${metricGrid(cb.defense)}</div>
+         <div class="combat-block"><h3>${metricIconSvg("riichi")}<span>立直专项</span></h3>${metricGrid(cb.riichi)}</div>
          ${
            cb.tierTotal
              ? `<div class="combat-block"><h3>和牌打点分布（${cb.tierTotal} 次）</h3><div class="tier-list">${cb.tiers.map((t) => `<div class="tier-row"><span>${t.label}</span><div class="tier-track"><div class="tier-fill" data-pct="${t.pct}"></div></div><span class="tier-val">${t.count} (${t.pct}%)</span></div>`).join("")}</div></div>`
@@ -1898,16 +1976,23 @@ async function renderMe(cachedGames) {
          ${
            dc.hasData
              ? `<div class="combat-block"><h3>庄闲表现对比</h3><div class="dealer-compare">
-                <div class="dealer-box"><strong>坐庄（${dc.dealer.hands} 局）</strong><p><span>和牌率</span><b>${dc.dealer.winRate}</b></p><p><span>放铳率</span><b>${dc.dealer.dealinRate}</b></p><p><span>局均收支</span><b>${dc.dealer.avgDelta}</b></p><p><span>最长连庄</span><b>${dc.dealer.maxStreak} 连</b></p></div>
-                <div class="dealer-box"><strong>闲家（${dc.child.hands} 局）</strong><p><span>和牌率</span><b>${dc.child.winRate}</b></p><p><span>放铳率</span><b>${dc.child.dealinRate}</b></p><p><span>局均收支</span><b>${dc.child.avgDelta}</b></p></div>
+                <div class="dealer-col">
+                  <div class="dealer-head">${windTile("東")}<strong>坐庄</strong><small>${dc.dealer.hands} 局 · 最长 ${dc.dealer.maxStreak} 连</small></div>
+                  <div class="cmp-row"><span>和牌率</span><b>${dc.dealer.winRate}</b><div class="micro-track"><i class="micro-fill" data-pct="${dWin}"></i></div></div>
+                  <div class="cmp-row"><span>放铳率</span><b>${dc.dealer.dealinRate}</b><div class="micro-track"><i class="micro-fill is-neg" data-pct="${dDeal}"></i></div></div>
+                  <div class="cmp-row"><span>局均收支</span><b>${dc.dealer.avgDelta}</b></div>
+                </div>
+                <div class="dealer-col">
+                  <div class="dealer-head">${windTile("南")}<strong>闲家</strong><small>${dc.child.hands} 局</small></div>
+                  <div class="cmp-row"><span>和牌率</span><b>${dc.child.winRate}</b><div class="micro-track"><i class="micro-fill" data-pct="${cWin}"></i></div></div>
+                  <div class="cmp-row"><span>放铳率</span><b>${dc.child.dealinRate}</b><div class="micro-track"><i class="micro-fill is-neg" data-pct="${cDeal}"></i></div></div>
+                  <div class="cmp-row"><span>局均收支</span><b>${dc.child.avgDelta}</b></div>
+                </div>
               </div></div>`
              : ""
          }
          ${cb.chomboCount ? `<small>含诈胡罚付 ${cb.chomboCount} 次（净变动 ${signed(cb.chomboNet)} 点），计入净点不计局数。</small>` : ""}`
       : '<p class="empty">当前筛选范围内暂无对局数据。</p>';
-    me.querySelectorAll("[data-pct]").forEach((el) => {
-      el.style.width = el.dataset.pct + "%";
-    });
 
     // Tab 3: Peers & Direct Ron Matchups
     const sortedPeers = [...model.peers].sort((a, b) =>
@@ -1917,18 +2002,22 @@ async function renderMe(cachedGames) {
           ? b.hands - a.hands || b.net - a.net
           : b.net - a.net || a.name.localeCompare(b.name),
     );
-    const hl = (label, item, field) =>
-      `<div class="peer-badge-card"><small>${label}</small>${
+    const maxPeerAbs = Math.max(
+      1,
+      ...sortedPeers.map((p) => Math.abs(p.net || 0)),
+    );
+    const hl = (icon, label, item, field) =>
+      `<div class="peer-hl-cell"><small class="hl-label">${metricIconSvg(icon)}<span>${label}</span></small>${
         item
           ? `<b>${esc(item.name)}</b><span class="${tone(item[field])}">${signed(item[field])}</span>`
-          : "<b>暂无</b><span class=\"muted\">—</span>"
+          : '<b>暂无</b><span class="muted">—</span>'
       }</div>`;
     $("#panel-peers").innerHTML = model.peers.length
       ? `<div class="peer-highlights">
-           ${hl("同桌带福之人", model.bestPeer, "net")}
-           ${hl("同桌带负之人", model.worstPeer, "net")}
-           ${hl("直接荣和净赚", model.preyPeer, "directNet")}
-           ${hl("直接放铳克星", model.nemesisPeer, "directNet")}
+           ${hl("best", "同桌带福之人", model.bestPeer, "net")}
+           ${hl("worst", "同桌带负之人", model.worstPeer, "net")}
+           ${hl("prey", "直接荣和净赚", model.preyPeer, "directNet")}
+           ${hl("nemesis", "直接放铳克星", model.nemesisPeer, "directNet")}
          </div>
          <div class="peer-sort-bar">
            <button type="button" data-peer-sort="net" aria-pressed="${filters.peerSort === "net"}">按同桌净点</button>
@@ -1937,16 +2026,26 @@ async function renderMe(cachedGames) {
          </div>
          <small class="muted">点击任意牌友可直接筛选共同牌桌与走势。</small>
          <div>${sortedPeers
-           .map(
-             (p) =>
-               `<button type="button" class="peer-row-btn" data-filter-peer="${esc(p.name)}">
+           .map((p) => {
+             const barPct = Math.max(
+               4,
+               Math.round((Math.abs(p.net) / maxPeerAbs) * 100),
+             );
+             return `<button type="button" class="peer-row-btn" data-filter-peer="${esc(p.name)}">
                  <span><b>${esc(p.name)}</b><small>${p.tables} 场 · ${p.hands} 局</small></span>
-                 <span class="peer-direct">荣和 ${p.ronWins} / 放铳 ${p.ronLosses}<small class="${tone(p.directNet)}">直击 ${p.directText}</small></span>
+                 <span class="peer-direct">
+                   <span>荣 ${p.ronWins} : 铳 ${p.ronLosses}</span>
+                   <span class="peer-bar-track"><i class="peer-bar-fill ${p.net >= 0 ? "is-pos" : "is-neg"}" data-pct="${barPct}"></i></span>
+                   <small class="${tone(p.directNet)}">直击 ${p.directText}</small>
+                 </span>
                  <span class="peer-net ${tone(p.net)}">${p.netText}<small>同桌净点</small></span>
-               </button>`,
-           )
+               </button>`;
+           })
            .join("")}</div>`
       : '<p class="empty">当前筛选范围内暂无同桌牌友数据。</p>';
+    me.querySelectorAll("[data-pct]").forEach((el) => {
+      el.style.width = el.dataset.pct + "%";
+    });
     $("#panel-peers")
       .querySelectorAll("[data-peer-sort]")
       .forEach((b) => {
@@ -2086,6 +2185,7 @@ async function renderMe(cachedGames) {
 }
 async function accountNameChanged(profile) {
   user = { name: profile.name };
+  $("#account .nickname").textContent = user.name;
   $("#modal").close();
   past = await api("/api/rooms");
   const id = localStorage.getItem("riichi-room");
@@ -2096,5 +2196,6 @@ async function accountNameChanged(profile) {
     localStorage.removeItem("riichi-room");
     renderRoom();
   }
+  if (activeTab === "profile") renderProfile();
   await renderMe();
 }
