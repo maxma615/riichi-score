@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { Sparkles } from "lucide-react";
 import { FU, abortOptions, points, targetPoints } from "../../scoring.js";
 import {
   roundStatus,
@@ -8,6 +9,7 @@ import {
 import { signed } from "../../score-history.js";
 import { roundLabel, type Room } from "../types";
 import { OutcomeIconSvg, RiichiStickSvg } from "../components/Visuals";
+import { HandEvaluator } from "../components/HandEvaluator";
 
 type RecordKind = "win" | "tsumo" | "ron" | "draw" | "abort" | "chombo";
 
@@ -58,6 +60,7 @@ export function RecordModal({
   const [tenpai, setTenpai] = useState<Set<number>>(() => new Set());
   const [nagashi, setNagashi] = useState<Set<number>>(() => new Set());
   const [abortReason, setAbortReason] = useState<string>("");
+  const [evalOpenSeat, setEvalOpenSeat] = useState<number | null>(null);
 
   const abortDetailsRef = useRef<HTMLDetailsElement>(null);
   const abortSummaryRef = useRef<HTMLElement>(null);
@@ -337,6 +340,18 @@ export function RecordModal({
                   const st = getNormalizedWinner(s);
                   const activeMethod: "tsumo" | "ron" =
                     kind === "tsumo" ? "tsumo" : "ron";
+                  const nPlayers = room.rules.players;
+                  const roundWind = (Math.floor(room.hand / nPlayers) % 4) as
+                    | 0
+                    | 1
+                    | 2
+                    | 3;
+                  const seatWind = ((s - room.dealer + nPlayers) % nPlayers) as
+                    | 0
+                    | 1
+                    | 2
+                    | 3;
+                  const evalExpanded = evalOpenSeat === s;
                   return (
                     <div
                       key={s}
@@ -346,10 +361,53 @@ export function RecordModal({
                       data-fu={st.fu}
                       hidden={!winners.has(s)}
                     >
-                      <h3>
-                        {seatName(s)}
-                        {kind === "tsumo" ? " · 自摸" : " · 荣和"}
-                      </h3>
+                      <div className="between winner-head">
+                        <h3>
+                          {seatName(s)}
+                          {kind === "tsumo" ? " · 自摸" : " · 荣和"}
+                        </h3>
+                        <button
+                          type="button"
+                          className={`he-drawer-btn${evalExpanded ? " selected" : ""}`}
+                          data-toggle-hand-eval={s}
+                          aria-expanded={evalExpanded}
+                          onClick={() =>
+                            setEvalOpenSeat(evalExpanded ? null : s)
+                          }
+                        >
+                          <Sparkles
+                            className="vis-ico"
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                          <span>{evalExpanded ? "收起点牌" : "点牌自动判番"}</span>
+                        </button>
+                      </div>
+                      {evalExpanded && (
+                        <div className="he-record-drawer">
+                          <HandEvaluator
+                            key={`he-${s}-${riichi.has(s) ? 1 : 0}`}
+                            compact
+                            lockMethod
+                            initialMethod={activeMethod}
+                            initialRoundWind={roundWind}
+                            initialSeatWind={seatWind}
+                            initialRiichi={riichi.has(s) ? 1 : 0}
+                            players={nPlayers === 3 ? 3 : 4}
+                            kiriage={room.rules.kiriage}
+                            kazoe={room.rules.kazoe}
+                            applyLabel="填入此番符"
+                            onApply={({ han, fu, yakuman }) => {
+                              updateWinnerStat(s, {
+                                han: yakuman ? st.han : han,
+                                fu: yakuman ? 30 : fu,
+                                yakuman,
+                              });
+                              setEvalOpenSeat(null);
+                            }}
+                          />
+                        </div>
+                      )}
                       <div className="record-label">番数</div>
                       <div className="counter record-counter">
                         <button

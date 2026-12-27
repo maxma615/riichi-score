@@ -333,3 +333,103 @@ declare module "../score-history.js" {
     focus?: string,
   ): ReviewModel;
 }
+
+declare module "../reversal.js" {
+  export interface ReversalRequirement {
+    label: string;
+    han: number;
+    fu: number;
+    yakuman: number;
+    points: number;
+    gain: number;
+    oppLoss?: number;
+    parent?: number;
+    child?: number;
+    swing?: number;
+  }
+  export interface ReversalTarget {
+    seat: number;
+    name: string;
+    rank: number;
+    score: number;
+    gap: number;
+    winsTie: boolean;
+    sideRon: ReversalRequirement | null;
+    directRon: ReversalRequirement | null;
+    tsumo: ReversalRequirement | null;
+  }
+  export interface ReversalTargetGoal {
+    target: number;
+    deficit: number;
+    ron: ReversalRequirement | null;
+    tsumo: ReversalRequirement | null;
+  }
+  export interface ReversalResult {
+    viewerSeat: number;
+    viewerName: string;
+    viewerScore: number;
+    viewerRank: number;
+    isDealer: boolean;
+    honba: number;
+    pot: number;
+    players: number;
+    leadOverSecond: number;
+    targets: ReversalTarget[];
+    targetGoal: ReversalTargetGoal | null;
+  }
+  export function computeReversalConditions(
+    room: Room,
+    viewerSeat: number,
+  ): ReversalResult;
+}
+
+declare module "../hand-eval.js" {
+  export interface EvalMeldInput {
+    type: "chi" | "pon" | "openKan" | "closedKan";
+    tiles: string[];
+  }
+  export interface EvaluateHandInput {
+    closed: string[];
+    melds?: EvalMeldInput[];
+    winTile: string;
+    method?: "ron" | "tsumo";
+    roundWind?: 0 | 1 | 2 | 3;
+    seatWind?: 0 | 1 | 2 | 3;
+    dora?: number;
+    riichi?: 0 | 1 | 2;
+    ippatsu?: boolean;
+    haitei?: boolean;
+    rinshan?: boolean;
+    chankan?: boolean;
+    tenhou?: boolean;
+    players?: 3 | 4;
+    kiriage?: boolean;
+    kazoe?: boolean;
+  }
+  export interface EvaluatedYaku {
+    name: string;
+    rawName: string;
+    han: number;
+    yakuman: boolean;
+  }
+  export interface EvaluateHandResult {
+    ok: boolean;
+    reason: string;
+    error: string;
+    han: number;
+    fu: number;
+    yakuman: number;
+    yakuList: EvaluatedYaku[];
+    scoreLabel: string;
+    totalPoints: number;
+    detail: {
+      base: number;
+      label: string;
+      ron: number;
+      child: number;
+      parent: number;
+      total: number;
+    } | null;
+  }
+  export function evaluateHand(input: EvaluateHandInput): EvaluateHandResult;
+}

@@ -24,6 +24,8 @@ import { Header } from "./components/Header";
 import { Nav } from "./components/Nav";
 import { Modal } from "./components/Modal";
 import { AccountNameForm } from "./components/AccountNameForm";
+import { DeskBoardModal } from "./components/DeskBoardModal";
+import { ReversalModal } from "./components/ReversalModal";
 import { HomeView } from "./views/HomeView";
 import { TableView } from "./views/TableView";
 import { RecordModal } from "./views/RecordModal";
@@ -143,6 +145,7 @@ export function App() {
     honba: 0,
     yakuman: 0,
   });
+  const [showYaku, setShowYaku] = useState(false);
 
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -151,6 +154,7 @@ export function App() {
   const [modal, setModal] = useState<ModalKind>(null);
   const [modalError, setModalError] = useState("");
   const [modalStale, setModalStale] = useState(false);
+  const [deskBoardOpen, setDeskBoardOpen] = useState(false);
 
   const historyScrollRef = useRef(0);
   const pendingScrollRestoreRef = useRef<number | null>(null);
@@ -224,6 +228,13 @@ export function App() {
   useEffect(() => {
     document.body.classList.toggle("rail-open", railOpen);
   }, [railOpen]);
+
+  // Close DeskBoard automatically if room ends or disappears
+  useEffect(() => {
+    if (!room || room.finished) {
+      setDeskBoardOpen(false);
+    }
+  }, [room]);
 
   // Initial session & saved room bootstrap
   useEffect(() => {
@@ -459,6 +470,8 @@ export function App() {
         return room
           ? `${roundLabel(room.hand, room.rules.players)} · 记一局`
           : "记一局";
+      case "reversal":
+        return "点差与逆转条件";
       case "seat-order":
         return "调整座位";
       case "dealer":
@@ -492,7 +505,12 @@ export function App() {
         </div>
 
         <section id="quick" hidden={activeTab !== "quick"}>
-          <QuickView quick={quick} onChangeQuick={setQuick} />
+          <QuickView
+            quick={quick}
+            showYaku={showYaku}
+            onShowYaku={setShowYaku}
+            onChangeQuick={setQuick}
+          />
         </section>
 
         <section
@@ -538,6 +556,8 @@ export function App() {
               onOpenRecord={() =>
                 openModal({ type: "record", version: room.version })
               }
+              onOpenDeskBoard={() => setDeskBoardOpen(true)}
+              onOpenReversal={(seat) => openModal({ type: "reversal", seat })}
               onOpenFinish={() =>
                 openModal({
                   type: "confirm",
@@ -610,6 +630,7 @@ export function App() {
         <section id="fu" hidden={activeTab !== "fu"}>
           <FuView
             onUseFu={(fu, method) => {
+              setShowYaku(false);
               setQuick((q) => ({
                 ...q,
                 fu,
@@ -619,6 +640,17 @@ export function App() {
                   q.han,
                   fu === 25 ? (method === "tsumo" ? 3 : 2) : fu === 20 ? 2 : 1,
                 ),
+              }));
+              switchTab("quick");
+            }}
+            onApplyHand={({ han, fu, yakuman, method }) => {
+              setShowYaku(false);
+              setQuick((q) => ({
+                ...q,
+                fu: yakuman ? 30 : fu,
+                han: yakuman ? 13 : han,
+                yakuman,
+                method,
               }));
               switchTab("quick");
             }}
@@ -696,6 +728,10 @@ export function App() {
               })
             }
           />
+        )}
+
+        {modal?.type === "reversal" && room && (
+          <ReversalModal room={room} initialSeat={modal.seat} />
         )}
 
         {modal?.type === "seat-order" && room && (
@@ -871,6 +907,19 @@ export function App() {
           </div>
         )}
       </Modal>
+
+      {room && !room.finished && (
+        <DeskBoardModal
+          open={deskBoardOpen}
+          room={room}
+          modalOpen={modal !== null}
+          onClose={() => setDeskBoardOpen(false)}
+          onOpenRecord={() =>
+            openModal({ type: "record", version: room.version })
+          }
+          onOpenReversal={(seat) => openModal({ type: "reversal", seat })}
+        />
+      )}
     </>
   );
 }

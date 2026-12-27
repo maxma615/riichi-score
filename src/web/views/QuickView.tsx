@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { lookup, type LookupCell } from "../../lookup.js";
 import type { QuickState } from "../types";
 import {
@@ -10,17 +9,22 @@ import { YakuView } from "./YakuView";
 
 interface QuickViewProps {
   quick: QuickState;
+  showYaku: boolean;
+  onShowYaku: (open: boolean) => void;
   onChangeQuick: (next: QuickState) => void;
 }
 
-export function QuickView({ quick, onChangeQuick }: QuickViewProps) {
-  const [showYaku, setShowYaku] = useState(false);
-
+export function QuickView({
+  quick,
+  showYaku,
+  onShowYaku,
+  onChangeQuick,
+}: QuickViewProps) {
   if (showYaku) {
     return (
       <YakuView
         onBack={() => {
-          setShowYaku(false);
+          onShowYaku(false);
           window.scrollTo(0, 0);
         }}
       />
@@ -69,7 +73,7 @@ export function QuickView({ quick, onChangeQuick }: QuickViewProps) {
           id="open-yaku"
           type="button"
           onClick={() => {
-            setShowYaku(true);
+            onShowYaku(true);
             window.scrollTo(0, 0);
           }}
         >

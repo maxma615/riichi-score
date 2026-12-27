@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Flag, Plus, QrCode, Trash2 } from "lucide-react";
+import { Compass, Flag, Maximize2, Plus, QrCode, Trash2 } from "lucide-react";
 import {
   handRows,
   localStamp,
@@ -26,6 +26,8 @@ interface TableViewProps {
   onOpenSeatOrder: () => void;
   onOpenDealer: () => void;
   onOpenRecord: () => void;
+  onOpenDeskBoard: () => void;
+  onOpenReversal: (seat: number) => void;
   onOpenFinish: () => void;
   onOpenUndo: () => void;
   onOpenDelete: () => void;
@@ -47,6 +49,8 @@ export function TableView({
   onOpenSeatOrder,
   onOpenDealer,
   onOpenRecord,
+  onOpenDeskBoard,
+  onOpenReversal,
   onOpenFinish,
   onOpenUndo,
   onOpenDelete,
@@ -180,6 +184,26 @@ export function TableView({
               回到主页
             </button>
             {!room.finished && (
+              <button
+                type="button"
+                id="open-desk-board"
+                onClick={onOpenDeskBoard}
+              >
+                <Maximize2 className="vis-ico" strokeWidth={1.6} aria-hidden="true" />
+                <span>桌边大屏</span>
+              </button>
+            )}
+            {!room.finished && !settingUp && (
+              <button
+                type="button"
+                id="open-reversal"
+                onClick={() => onOpenReversal(room.mySeat)}
+              >
+                <Compass className="vis-ico" strokeWidth={1.6} aria-hidden="true" />
+                <span>逆转条件</span>
+              </button>
+            )}
+            {!room.finished && (
               <button type="button" id="share" onClick={onOpenShare}>
                 <QrCode className="vis-ico" strokeWidth={1.6} aria-hidden="true" />
                 <span>扫码入桌</span>
@@ -284,10 +308,27 @@ export function TableView({
                 const isDealer =
                   room.dealerSelected !== false && room.dealer === seat;
                 const wind = "東南西北"[(seat - room.dealer + n) % n];
+                const clickableSeat = !settingUp;
                 return (
                   <div
                     key={seat}
-                    className={`seat ${isDealer ? "dealer" : ""}${isLead ? " leading" : ""}`}
+                    className={`seat ${isDealer ? "dealer" : ""}${isLead ? " leading" : ""}${clickableSeat ? " seat-clickable" : ""}`}
+                    role={clickableSeat ? "button" : undefined}
+                    tabIndex={clickableSeat ? 0 : undefined}
+                    title={clickableSeat ? "查看逆转条件" : undefined}
+                    onClick={
+                      clickableSeat ? () => onOpenReversal(seat) : undefined
+                    }
+                    onKeyDown={
+                      clickableSeat
+                        ? (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onOpenReversal(seat);
+                            }
+                          }
+                        : undefined
+                    }
                   >
                     <p>
                       {room.dealerSelected !== false && <WindTile wind={wind} />}

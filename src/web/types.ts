@@ -148,6 +148,7 @@ export interface ThemeMeta {
 export type ModalKind =
   | null
   | { type: "record"; version: number }
+  | { type: "reversal"; seat: number }
   | { type: "seat-order"; version: number }
   | { type: "dealer"; version: number }
   | { type: "share" }
