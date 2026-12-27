@@ -30,6 +30,66 @@ export function createApp({
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const store = new Store(path.join(dataDir, "score.sqlite"));
   const limits = new Map();
+  const roomStreams = new Map();
+  const allStreams = new Set();
+  const addStream = (roomId, sub) => {
+    sub.roomId = roomId;
+    let set = roomStreams.get(roomId);
+    if (!set) {
+      set = new Set();
+      roomStreams.set(roomId, set);
+    }
+    set.add(sub);
+    allStreams.add(sub);
+  };
+  const removeStream = (sub) => {
+    if (sub.timer) {
+      clearInterval(sub.timer);
+      sub.timer = null;
+    }
+    allStreams.delete(sub);
+    const set = roomStreams.get(sub.roomId);
+    if (set) {
+      set.delete(sub);
+      if (!set.size) roomStreams.delete(sub.roomId);
+    }
+  };
+  const moveStream = (sub, nextRoomId) => {
+    if (sub.roomId === nextRoomId) return;
+    const oldSet = roomStreams.get(sub.roomId);
+    if (oldSet) {
+      oldSet.delete(sub);
+      if (!oldSet.size) roomStreams.delete(sub.roomId);
+    }
+    addStream(nextRoomId, sub);
+  };
+  const notifyRoom = (roomId, action = "") => {
+    const subs = roomStreams.get(roomId);
+    if (!subs || !subs.size) return;
+    for (const sub of [...subs]) {
+      if (sub.res.writableEnded) {
+        removeStream(sub);
+        continue;
+      }
+      if (action === "delete") {
+        sub.res.write(
+          `event: deleted\ndata: ${JSON.stringify({ id: roomId })}\n\n`,
+        );
+        continue;
+      }
+      try {
+        const next = sub.follow
+          ? store.current(roomId, sub.user)
+          : store.get(roomId, sub.user);
+        if (next.id !== sub.roomId) moveStream(sub, next.id);
+        sub.res.write(`event: room\ndata: ${JSON.stringify(next)}\n\n`);
+      } catch {
+        sub.res.write(
+          `event: deleted\ndata: ${JSON.stringify({ id: roomId })}\n\n`,
+        );
+      }
+    }
+  };
   const online = onlineEnabled ? new OnlineManager(onlineOptions) : null;
   const retiredOnlineMessage = `联机牌桌已下线，稍后将迁移至 ${onlinePublicOrigin}/`;
   const server = http.createServer(async (req, res) => {
@@ -110,12 +170,38 @@ export function createApp({
         return res.end(readFileSync(file));
       }
       const match = url.pathname.match(
-        /^\/api\/rooms\/([a-f0-9-]{36})(\/events|\/qr|\/wxcode)?$/,
+        /^\/api\/rooms\/([a-f0-9-]{36})(\/events|\/qr|\/wxcode|\/stream)?$/,
       );
       if (req.method === "GET" && match) {
         if (!user) throw new HttpError(401, "请填写昵称后加入");
-        const room = !match[2] && url.searchParams.get("follow") === "1"
+        const follow = url.searchParams.get("follow") === "1";
+        const room = (!match[2] || match[2] === "/stream") && follow
           ? store.current(match[1], user) : store.get(match[1], user);
+        if (match[2] === "/stream") {
+          res.writeHead(200, {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-store",
+            Connection: "keep-alive",
+            "X-Accel-Buffering": "no",
+          });
+          res.flushHeaders?.();
+          const sub = { roomId: room.id, res, user, follow, timer: null };
+          sub.timer = setInterval(() => {
+            if (!res.writableEnded) res.write(": ping\n\n");
+          }, 25000);
+          sub.timer.unref();
+          addStream(room.id, sub);
+          const cleanup = () => removeStream(sub);
+          req.on("close", cleanup);
+          res.on("close", cleanup);
+          res.write(
+            `event: ready\ndata: ${JSON.stringify({ id: room.id, version: room.version })}\n\n`,
+          );
+          if (room.id !== match[1]) {
+            res.write(`event: room\ndata: ${JSON.stringify(room)}\n\n`);
+          }
+          return;
+        }
         if (match[2] === "/wxcode") {
           store.get(match[1], user);
           const png = await wechat.qr(room.code);
@@ -236,10 +322,16 @@ export function createApp({
         }
         if (url.pathname === "/api/rooms")
           return json(store.create(user, input), 201);
-        if (url.pathname === "/api/join")
-          return json(store.join(user, input.code, input.seat));
-        if (match?.[2] === "/events")
-          return json(store.command(user, match[1], input));
+        if (url.pathname === "/api/join") {
+          const joined = store.join(user, input.code, input.seat);
+          notifyRoom(joined.id, "join");
+          return json(joined);
+        }
+        if (match?.[2] === "/events") {
+          const result = store.command(user, match[1], input);
+          notifyRoom(match[1], input.action);
+          return json(result);
+        }
         throw new HttpError(404, "接口不存在");
       }
       if (req.method !== "GET") throw new HttpError(405, "方法不支持");
@@ -261,6 +353,23 @@ export function createApp({
           res.writeHead(200,{"Content-Type":type});return res.end(readFileSync(file));
         }
       }
+      const tileMatch = url.pathname.match(/^\/tiles\/([a-zA-Z0-9_-]+\.svg)$/);
+      if (tileMatch) {
+        if (!scorePagesEnabled) throw new HttpError(404, "页面不存在");
+        const tilesRoot = path.join(
+          root,
+          "public",
+          "online",
+          "assets",
+          "tiles",
+          "regular",
+        );
+        const file = path.resolve(tilesRoot, tileMatch[1]);
+        if (!file.startsWith(tilesRoot + path.sep) || !existsSync(file))
+          throw new HttpError(404, "文件不存在");
+        res.writeHead(200, { "Content-Type": "image/svg+xml" });
+        return res.end(readFileSync(file));
+      }
       const files = {
         "/": ["public/index.html", "text/html"],
         "/online/": ["public/online/index.html", "text/html"],
@@ -268,6 +377,7 @@ export function createApp({
         "/online/client.css": ["public/online/client.css", "text/css"],
         "/theme.js": ["public/theme.js", "text/javascript"],
         "/art/gemini-tiles.svg": ["public/art/gemini-tiles.svg", "image/svg+xml"],
+        "/score-app.js": ["public/score-app.js", "text/javascript"],
         "/app.js": ["public/app.js", "text/javascript"],
         "/visuals.js": ["public/visuals.js", "text/javascript"],
         "/fonts/plus-jakarta-sans.woff2": ["public/fonts/plus-jakarta-sans.woff2", "font/woff2"],
@@ -296,6 +406,7 @@ export function createApp({
         delete files["/"];
         delete files["/theme.js"];
         delete files["/art/gemini-tiles.svg"];
+        delete files["/score-app.js"];
         delete files["/app.js"];
         delete files["/visuals.js"];
         delete files["/fonts/plus-jakarta-sans.woff2"];
@@ -339,7 +450,21 @@ export function createApp({
   const sockets = onlineEnabled
     ? attachOnlineSockets(server, online, store, { origin, basePath })
     : { close: async () => {} };
+  const closeAllStreams = () => {
+    for (const sub of [...allStreams]) {
+      removeStream(sub);
+      if (!sub.res.writableEnded) sub.res.end();
+      sub.res.socket?.destroy();
+    }
+    roomStreams.clear();
+  };
+  const origClose = server.close.bind(server);
+  server.close = (cb) => {
+    closeAllStreams();
+    return origClose(cb);
+  };
   server.on("close", () => {
+    closeAllStreams();
     void sockets.close();
     if (online) void online.close();
     store.close();

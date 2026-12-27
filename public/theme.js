@@ -3,17 +3,17 @@
   const key = "riichi-score-theme";
   const themes = [
     {
-      id: "ink",
-      name: "松间水墨",
-      note: "宣纸 · 松绿",
-      color: "#f8f6f0",
-      dark: false,
-    },
-    {
       id: "gemini",
       name: "Google 浅白",
       note: "纯白 · 谷歌蓝",
       color: "#ffffff",
+      dark: false,
+    },
+    {
+      id: "ink",
+      name: "松间水墨",
+      note: "宣纸 · 松绿",
+      color: "#f8f6f0",
       dark: false,
     },
     {
@@ -42,7 +42,7 @@
   window.RIICHI_THEMES = themes;
 
   function apply(value) {
-    const meta = byId[value] || byId.ink;
+    const meta = byId[value] || byId.gemini;
     document.documentElement.dataset.theme = meta.id;
     document.documentElement.style.colorScheme = meta.dark ? "dark" : "light";
     const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -57,7 +57,7 @@
   try {
     apply(localStorage.getItem(key));
   } catch {
-    apply("ink");
+    apply("gemini");
   }
   window.addEventListener("storage", (event) => {
     if (event.key === key || event.key === null) apply(event.newValue);

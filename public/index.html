@@ -7,83 +7,13 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="app-base" content="__BASE__" />
-    <meta name="theme-color" content="#f8f6f0" />
+    <meta name="theme-color" content="#ffffff" />
     <title>雀叙牌谱 · 日麻记分</title>
     <script src="./theme.js"></script>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header>
-      <a class="brand" href="./"
-        ><svg class="brand-mark" viewBox="0 0 26 30" aria-hidden="true">
-          <rect x="1" y="3" width="24" height="26" rx="3.5" class="mark-depth" />
-          <rect x="1" y="1" width="24" height="26" rx="3.5" class="mark-face" />
-          <text x="13" y="18.5" text-anchor="middle" class="mark-char">雀</text>
-        </svg><span>雀叙牌谱</span></a
-      >
-      <button id="account" aria-label="我的">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8.5" r="3.5" />
-          <path d="M5 20a7 7 0 0 1 14 0" /></svg
-        ><span>我的</span><span class="nickname"></span>
-      </button>
-    </header>
-    <main>
-      <div id="notice" role="status" aria-live="polite"></div>
-      <section id="quick" hidden></section>
-      <section id="room"></section>
-      <section id="fu" hidden></section>
-      <section id="me" hidden></section>
-      <section id="profile" hidden></section>
-    </main>
-    <button
-      type="button"
-      id="rail-toggle"
-      aria-controls="navigation"
-      aria-label="展开导航"
-      aria-expanded="false"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 7h16M4 12h16M4 17h16" />
-      </svg>
-    </button>
-    <nav id="navigation" class="bottom-nav" aria-label="功能">
-      <button
-        id="room-tab"
-        class="active"
-        aria-current="page"
-        aria-label="线下牌桌"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="4" y="3" width="16" height="18" rx="2" />
-          <circle cx="9.2" cy="8.2" r="1.1" />
-          <circle cx="14.8" cy="15.8" r="1.1" />
-          <circle cx="12" cy="12" r="1.1" /></svg
-        ><span>记分</span>
-      </button>
-      <button id="me-tab">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 19h16M6 15.5l4-4.5 3.8 3 5.2-7" /></svg
-        ><span>战绩</span>
-      </button>
-      <button id="quick-tab">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3.5" y="3.5" width="17" height="17" rx="2" />
-          <path d="M3.5 9.5h17M3.5 15h17M9.5 9.5v11M15 9.5v11" /></svg
-        ><span>符番速查</span>
-      </button>
-      <button id="fu-tab">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="4.5" y="3" width="15" height="18" rx="2" />
-          <path
-            d="M8.5 7.5h7M8.5 12h.1M12 12h.1M15.5 12h.1M8.5 16.5h.1M12 16.5h.1M15.5 16.5h.1"
-          /></svg
-        ><span>算符</span>
-      </button>
-    </nav>
-    <dialog id="modal" aria-labelledby="modal-title">
-      <div id="modal-content"></div>
-    </dialog>
-    <script type="module" src="./app.js"></script>
+    <div id="app"></div>
+    <script type="module" src="./score-app.js"></script>
   </body>
 </html>

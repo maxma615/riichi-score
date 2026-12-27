@@ -12,7 +12,7 @@
     "test:browser": "node tests/browser.mjs",
     "test:history": "node tests/history-browser.mjs",
     "sync:mini": "node scripts/sync-mini-core.mjs",
-    "build": "node scripts/build-online.mjs",
+    "build": "node scripts/build-online.mjs && node scripts/build-score.mjs",
     "test:online": "node --test tests/online*.test.js",
     "test:online:browser": "node tests/online-browser.mjs",
     "test:rules": "vitest run --config vitest.config.js",
