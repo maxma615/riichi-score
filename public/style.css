@@ -941,6 +941,7 @@ aside {
 }
 .entry-choices {
   margin: 0;
+  align-items: stretch;
 }
 .entry-choices button {
   min-height: 52px;
@@ -1564,6 +1565,9 @@ th:first-child {
   height: 20px;
   flex: none;
 }
+#fu .choice-row {
+  align-items: stretch;
+}
 #fu .choice-row button {
   flex-direction: column;
   gap: 4px;
@@ -1908,10 +1912,10 @@ th:first-child {
 .page-heading {
   margin: 0 0 8px;
 }
+.guest-heading,
 .guest-prompt {
-  padding: 16px 0 6px;
   max-width: 500px;
-  margin: 0 auto;
+  margin: 0 auto 8px;
 }
 #login {
   max-width: 500px;

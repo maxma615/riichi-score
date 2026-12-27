@@ -1583,6 +1583,7 @@ function showProfile() {
   renderProfile();
 }
 function renderProfile() {
+  $("#login")?.replaceChildren();
   const host = $("#profile");
   const selected = document.documentElement.dataset.theme || "ink";
   const choices = window.RIICHI_THEMES || [
@@ -1598,10 +1599,9 @@ function renderProfile() {
       <span class="profile-spacer" aria-hidden="true"></span>
     </div>
     <section class="profile-band" aria-label="个人资料">
-      <div class="band-head"><h2>账号</h2><small class="muted">${user ? "所有牌桌同步此昵称" : "登录后可同步战绩与牌桌"}</small></div>
       ${
         user
-          ? `<div class="identity-line"><div class="identity-user"><span class="avatar-badge" aria-hidden="true">${esc(user.name.slice(0, 1))}</span><div><b>${esc(user.name)}</b><small class="muted">本机已登录</small></div></div>${editProfileButton}</div>`
+          ? `<div class="band-head"><h2>账号</h2><small class="muted">所有牌桌同步此昵称</small></div><div class="identity-line"><div class="identity-user"><span class="avatar-badge" aria-hidden="true">${esc(user.name.slice(0, 1))}</span><div><b>${esc(user.name)}</b><small class="muted">本机已登录</small></div></div>${editProfileButton}</div>`
           : `<div id="profile-login"></div>`
       }
     </section>
@@ -1664,8 +1664,9 @@ function parseRatePct(text) {
 async function renderMe(cachedGames) {
   const me = $("#me");
   if (!user) {
+    $("#profile-login")?.replaceChildren();
     me.innerHTML = `<div class="between page-heading guest-heading"><h1 class="ledger-title">战绩</h1></div>
-      <div class="guest-prompt"><h2>我的战绩</h2><p class="muted">登录后查看过去的牌桌、走势与多维分析。</p></div><div id="login"></div>`;
+      <p class="muted guest-prompt">登录后查看过去的牌桌、走势与多维分析。</p><div id="login"></div>`;
     mountAccountName($("#login"), { api, changed: accountNameChanged });
     return;
   }

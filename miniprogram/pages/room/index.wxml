@@ -133,7 +133,7 @@
 <view class="card setup">
 <view class="between">
 <view class="heading">新建牌桌</view>
-<button class="plain" bindtap="profile">{{profile.name||'编辑资料'}} ›</button>
+<button class="plain" bindtap="profile">{{profile.name||'我的'}} ›</button>
 </view>
 <view class="label">桌型</view>
 <view class="choice-grid">
