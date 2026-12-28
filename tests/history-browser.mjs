@@ -104,6 +104,23 @@ try {
       await p.click('[data-atab="peers"]');
       await expect(p.locator("#panel-peers")).toContainText("同桌带福之人");
       await expect(p.locator("#panel-peers")).toContainText("合成乙");
+      await p.click('[data-atab="settle"]');
+      await expect(p.locator("#panel-settle")).toContainText("总战绩排行");
+      await expect(
+        p.locator('#panel-settle [data-uma-preset="raw"]'),
+      ).toHaveAttribute("aria-pressed", "true");
+      await p.click('#panel-settle [data-uma-preset="10-30"]');
+      await p.click("#generate-night-poster");
+      await expect(p.locator(".ns-poster-img")).toBeVisible();
+      const posterSrc = await p
+        .locator(".ns-poster-img")
+        .getAttribute("src");
+      assert.ok(posterSrc && posterSrc.startsWith("data:image/png;base64,"));
+      await p.click('[data-poster-style="dark"]');
+      await expect(
+        p.locator('[data-poster-style="dark"]'),
+      ).toHaveAttribute("aria-pressed", "true");
+      await p.click(".ns-poster-close");
       await p.click('[data-atab="trend"]');
       await p.click('[data-view="hand"]');
       await expect(p.locator("#review-plot .plot-area")).toHaveAttribute(
@@ -142,8 +159,14 @@ try {
       await p.click(".more");
       await expect(entries).toHaveCount(24);
       await p.click("#account");
-      await expect(p.locator("#profile [data-set-theme]")).toHaveCount(5);
-      for (const theme of ["gemini", "claude", "linear", "supabase"]) {
+      await expect(p.locator("#profile [data-set-theme]")).toHaveCount(6);
+      for (const theme of [
+        "gemini",
+        "claude",
+        "linear",
+        "supabase",
+        "mleague",
+      ]) {
         await p.click(`#profile [data-set-theme="${theme}"]`);
         await expect(p.locator("html")).toHaveAttribute("data-theme", theme);
       }

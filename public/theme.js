@@ -37,6 +37,13 @@
       color: "#121212",
       dark: true,
     },
+    {
+      id: "mleague",
+      name: "M-League 演播室",
+      note: "纯黑 · 演播金",
+      color: "#090b10",
+      dark: true,
+    },
   ];
   const byId = Object.fromEntries(themes.map((t) => [t.id, t]));
   window.RIICHI_THEMES = themes;

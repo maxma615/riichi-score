@@ -10,6 +10,7 @@ const FALLBACK_THEMES: ThemeMeta[] = [
   { id: "claude", name: "Claude", note: "象牙纸 · 陶土", color: "#faf9f5", dark: false },
   { id: "linear", name: "Linear", note: "深空夜 · 紫蓝", color: "#0c0d0f", dark: true },
   { id: "supabase", name: "Supabase", note: "夜翠桌 · 翡翠", color: "#121212", dark: true },
+  { id: "mleague", name: "M-League 演播室", note: "纯黑 · 演播金", color: "#090b10", dark: true },
 ];
 
 interface ProfileViewProps {

@@ -140,7 +140,7 @@ export interface FuState {
 }
 
 export type RangeKey = "month" | "30d" | "90d" | "all";
-export type AnalysisTab = "trend" | "combat" | "peers";
+export type AnalysisTab = "trend" | "combat" | "peers" | "settle";
 export type PeerSort = "net" | "direct" | "hands";
 
 export interface HistoryFilters {

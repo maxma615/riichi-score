@@ -24,6 +24,7 @@ interface HomeViewProps {
   onSubmitEntry: (name: string) => void;
   onOpenExisting: () => void;
   onOpenAllGames: () => void;
+  onOpenNightSettle: () => void;
   onOpenRoom: (id: string, live: boolean) => void;
 }
 
@@ -79,6 +80,7 @@ export function HomeView({
   onSubmitEntry,
   onOpenExisting,
   onOpenAllGames,
+  onOpenNightSettle,
   onOpenRoom,
 }: HomeViewProps) {
   const latest = user && !joinCode ? gameRows(past).slice(0, 5) : [];
@@ -263,14 +265,27 @@ export function HomeView({
         <section className="card recent">
           <div className="between">
             <h2>最近牌桌</h2>
-            <button
-              type="button"
-              className="text-button"
-              id="all-games"
-              onClick={onOpenAllGames}
-            >
-              全部战绩 ›
-            </button>
+            <div className="recent-head-actions">
+              <button
+                type="button"
+                className="text-button"
+                id="home-night-settle"
+                onClick={onOpenNightSettle}
+              >
+                今晚合算
+              </button>
+              <span className="head-sep" aria-hidden="true">
+                ·
+              </span>
+              <button
+                type="button"
+                className="text-button"
+                id="all-games"
+                onClick={onOpenAllGames}
+              >
+                全部战绩 ›
+              </button>
+            </div>
           </div>
           {latest.length ? (
             latest.map((g) => (

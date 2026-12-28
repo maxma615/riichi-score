@@ -594,6 +594,10 @@ export function App() {
                   window.scrollTo(0, 0);
                 })
               }
+              onOpenNightSettle={() => {
+                handleUpdateFilters({ analysisTab: "settle" }, false);
+                showHistory(false);
+              }}
             />
           ) : (
             <HomeView
@@ -622,6 +626,10 @@ export function App() {
                   },
                   false,
                 );
+                showHistory(false);
+              }}
+              onOpenNightSettle={() => {
+                handleUpdateFilters({ analysisTab: "settle" }, false);
                 showHistory(false);
               }}
               onOpenRoom={handleOpenRoom}

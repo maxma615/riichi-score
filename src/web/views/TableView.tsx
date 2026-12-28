@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Compass, Flag, Maximize2, Plus, QrCode, Trash2 } from "lucide-react";
+import { Compass, Flag, Maximize2, Plus, QrCode, Receipt, Trash2 } from "lucide-react";
 import {
   handRows,
   localStamp,
@@ -32,6 +32,7 @@ interface TableViewProps {
   onOpenUndo: () => void;
   onOpenDelete: () => void;
   onRematch: () => void;
+  onOpenNightSettle: () => void;
 }
 
 export function TableView({
@@ -55,6 +56,7 @@ export function TableView({
   onOpenUndo,
   onOpenDelete,
   onRematch,
+  onOpenNightSettle,
 }: TableViewProps) {
   const hands = useMemo(() => handRows(room), [room]);
   const path = useMemo(() => scorePath(hands), [hands]);
@@ -237,16 +239,27 @@ export function TableView({
                 </div>
               ))}
             </div>
-            <button
-              type="button"
-              id="rematch"
-              className="primary rematch-button"
-              data-submit=""
-              disabled={busy}
-              onClick={onRematch}
-            >
-              {room.nextRoomId ? "进入下一场牌桌" : "原班人马再开一场"}
-            </button>
+            <div className="finished-actions">
+              <button
+                type="button"
+                id="rematch"
+                className="primary rematch-button"
+                data-submit=""
+                disabled={busy}
+                onClick={onRematch}
+              >
+                {room.nextRoomId ? "进入下一场牌桌" : "原班人马再开一场"}
+              </button>
+              <button
+                type="button"
+                id="table-night-settle"
+                className="settle-shortcut-btn"
+                onClick={onOpenNightSettle}
+              >
+                <Receipt className="vis-ico" strokeWidth={1.6} aria-hidden="true" />
+                <span>今晚合算</span>
+              </button>
+            </div>
             {room.pot > 0 && <p>未领取供托 {room.pot} 根</p>}
           </>
         ) : (

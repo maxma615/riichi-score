@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   Filter,
+  Receipt,
   Search,
   Shield,
   Sword,
@@ -39,6 +40,7 @@ import {
 } from "../types";
 import { AccountNameForm } from "../components/AccountNameForm";
 import { ActivityHeatmap } from "../components/ActivityHeatmap";
+import { NightSettlement } from "../components/NightSettlement";
 import { PeerMatrix } from "../components/PeerMatrix";
 import { RadarChart } from "../components/RadarChart";
 import { TrendChart, type TrendPoint } from "../components/TrendChart";
@@ -649,6 +651,7 @@ export function HistoryView({
                   ["trend", "走势与顺位", TrendingUp],
                   ["combat", "攻防与打点", Zap],
                   ["peers", "牌友交锋", Users],
+                  ["settle", "今晚合算", Receipt],
                 ] as ReadonlyArray<[AnalysisTab, string, typeof TrendingUp]>
               ).map(([tabKey, label, Icon]) => (
                 <button
@@ -1116,6 +1119,10 @@ export function HistoryView({
               ) : (
                 <p className="empty">当前筛选范围内暂无同桌牌友数据。</p>
               )}
+            </div>
+
+            <div id="panel-settle" hidden={filters.analysisTab !== "settle"}>
+              <NightSettlement allGames={games} filteredGames={rows} />
             </div>
           </div>
         </aside>

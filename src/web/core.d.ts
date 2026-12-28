@@ -579,3 +579,133 @@ declare module "../stats-analytics.js" {
     peerName: string,
   ): PeerProfileResult;
 }
+
+declare module "../night-settlement.js" {
+  import type { GameRow } from "../score-history.js";
+
+  export type SettlementGameInput = PastGame | GameRow;
+  export type UmaPresetId = "raw" | "5-15" | "10-20" | "10-30" | "custom";
+
+  export interface UmaPreset {
+    id: UmaPresetId;
+    name: string;
+    note: string;
+    uma4: [number, number, number, number];
+    uma3: [number, number, number];
+    oka: boolean;
+  }
+
+  export interface NightSession<T extends SettlementGameInput = SettlementGameInput> {
+    key: string;
+    label: string;
+    date: string;
+    gameIds: string[];
+    games: T[];
+    playersCount: number;
+    handsCount: number;
+    finishedCount: number;
+  }
+
+  export interface TransferItem {
+    from: string;
+    to: string;
+    amount: number;
+  }
+
+  export interface NightStanding {
+    name: string;
+    games: number;
+    hands: number;
+    firsts: number;
+    lasts: number;
+    rawPoints: number;
+    rawPt: number;
+    umaPt: number;
+    totalPt: number;
+    finalValue: number;
+    bestTableScore: number;
+  }
+
+  export interface NightSettlementOptions {
+    presetId?: UmaPresetId;
+    customUma4?: number[];
+    customUma3?: number[];
+    oka?: boolean;
+    rate?: number;
+    unitLabel?: string;
+  }
+
+  export interface NightSettlementResult {
+    rule: {
+      presetId: UmaPresetId;
+      presetName: string;
+      ruleTag: string;
+      rateTag: string;
+      uma4: number[];
+      uma3: number[];
+      oka: boolean;
+      rate: number;
+      unitLabel: string;
+    };
+    standings: NightStanding[];
+    transfers: TransferItem[];
+    highlights: {
+      mvp: {
+        name: string;
+        totalPt: number;
+        finalValue: number;
+        rawPoints: number;
+        games: number;
+        firsts: number;
+      } | null;
+      biggestTable: {
+        name: string;
+        score: number;
+        delta: number;
+        gameId: string;
+      } | null;
+      mostFirsts: {
+        name: string;
+        firsts: number;
+        games: number;
+      } | null;
+      bustCount: number;
+      totalGames: number;
+      totalHands: number;
+      uncollectedPot: number;
+    };
+    games: Array<{
+      id: string;
+      players: number;
+      hands: number;
+      finished: boolean;
+      potDeficit: number;
+      rows: Array<{
+        name: string;
+        rank: number;
+        tied: boolean;
+        score: number;
+        rawPt: number;
+        umaPt: number;
+        totalPt: number;
+      }>;
+    }>;
+    shareText: string;
+  }
+
+  export const UMA_PRESETS: UmaPreset[];
+  export const UMA_PRESET_MAP: Record<UmaPresetId, UmaPreset>;
+
+  export function nightKeyOf(iso?: string | number | null): string;
+  export function groupNightSessions<T extends SettlementGameInput>(
+    games: T[],
+    now?: number,
+  ): Array<NightSession<T>>;
+  export function computeMinTransfers(
+    balances: Array<{ name: string; amount: number }>,
+  ): TransferItem[];
+  export function settleNightGames(
+    games: SettlementGameInput[],
+    options?: NightSettlementOptions,
+  ): NightSettlementResult;
+}

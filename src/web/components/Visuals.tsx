@@ -607,6 +607,15 @@ const THEME_PALETTES: Record<
     seal: "#3ecf8e",
     tile: "#191e1c",
   },
+  mleague: {
+    bg: "#090b10",
+    line: "#232a3a",
+    ink: "#f3f5f8",
+    muted: "#98a2b3",
+    accent: "#f5b841",
+    seal: "#f5b841",
+    tile: "#171c28",
+  },
 };
 
 export function ThemePreviewSvg({ id }: { id: string }) {
