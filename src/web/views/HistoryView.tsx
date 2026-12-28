@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -9,6 +9,7 @@ import {
   Target,
   TrendingUp,
   Users,
+  X,
   Zap,
 } from "lucide-react";
 import {
@@ -22,6 +23,12 @@ import {
   type ReviewPoint,
 } from "../../score-history.js";
 import {
+  buildPeerProfile,
+  computeActivityCalendar,
+  computePeerMatrix,
+  computeSixAxisRadar,
+} from "../../stats-analytics.js";
+import {
   toneClass,
   type AnalysisTab,
   type HistoryFilters,
@@ -31,6 +38,9 @@ import {
   type User,
 } from "../types";
 import { AccountNameForm } from "../components/AccountNameForm";
+import { ActivityHeatmap } from "../components/ActivityHeatmap";
+import { PeerMatrix } from "../components/PeerMatrix";
+import { RadarChart } from "../components/RadarChart";
 import { TrendChart, type TrendPoint } from "../components/TrendChart";
 import {
   RankDonutSvg,
@@ -184,6 +194,9 @@ export function HistoryView({
   onGoHome,
   onAccountChanged,
 }: HistoryViewProps) {
+  const [radarCompare, setRadarCompare] = useState<string>("avg");
+  const [selectedPeer, setSelectedPeer] = useState<string>("");
+
   const topPeers = useMemo(() => {
     const freq = new Map<string, number>();
     for (const g of games) {
@@ -205,12 +218,59 @@ export function HistoryView({
       ...filters,
       month: filters.range === "month" ? filters.month : "",
       days,
+      date: filters.date,
     });
   }, [games, filters]);
+
+  const calendarGames = useMemo(
+    () =>
+      gameRows(games, {
+        query: filters.query,
+        players: filters.players,
+        rounds: filters.rounds,
+        status: filters.status,
+        month: "",
+        days: 0,
+        date: "",
+      }),
+    [games, filters.query, filters.players, filters.rounds, filters.status],
+  );
+
+  const activityCalendar = useMemo(
+    () => computeActivityCalendar(calendarGames, { weeks: 20 }),
+    [calendarGames],
+  );
 
   const model = useMemo(
     () => reviewModel(rows, filters.byHand, filters.focus),
     [rows, filters.byHand, filters.focus],
+  );
+
+  const activeRadarCompare = useMemo(() => {
+    if (radarCompare === "none" || radarCompare === "avg") return radarCompare;
+    const hasPeer = model.peers.some((p) => p.name === radarCompare);
+    return hasPeer ? radarCompare : "avg";
+  }, [radarCompare, model.peers]);
+
+  const radarData = useMemo(
+    () => computeSixAxisRadar(rows, activeRadarCompare),
+    [rows, activeRadarCompare],
+  );
+
+  const peerMatrix = useMemo(
+    () => computePeerMatrix(rows, user?.name || ""),
+    [rows, user?.name],
+  );
+
+  const activeSelectedPeer = useMemo(() => {
+    if (!selectedPeer) return "";
+    return model.peers.some((p) => p.name === selectedPeer) ? selectedPeer : "";
+  }, [selectedPeer, model.peers]);
+
+  const peerProfile = useMemo(
+    () =>
+      activeSelectedPeer ? buildPeerProfile(rows, activeSelectedPeer) : null,
+    [rows, activeSelectedPeer],
   );
 
   const curMonth = currentMonth();
@@ -256,6 +316,7 @@ export function HistoryView({
     .split(/\s+/)
     .filter(Boolean);
   const hasFilter = !!(
+    filters.date ||
     filters.query.trim() ||
     filters.players ||
     filters.rounds ||
@@ -288,7 +349,10 @@ export function HistoryView({
     const nextMonth = new Date(Date.UTC(+y, +m - 1 + delta, 1))
       .toISOString()
       .slice(0, 7);
-    onUpdateFilters({ month: nextMonth, range: "month", all: false }, true);
+    onUpdateFilters(
+      { month: nextMonth, range: "month", date: "", all: false },
+      true,
+    );
   };
 
   const openMonthDialog = () => {
@@ -326,8 +390,9 @@ export function HistoryView({
   );
 
   const visibleEntries = filters.byHand ? model.entries : rows;
-  const scopeLabel =
-    filters.range === "all"
+  const scopeLabel = filters.date
+    ? filters.date
+    : filters.range === "all"
       ? "全部"
       : filters.range === "30d"
         ? "近30天"
@@ -357,9 +422,12 @@ export function HistoryView({
                 key={val}
                 type="button"
                 data-range={val}
-                aria-pressed={filters.range === val}
+                aria-pressed={!filters.date && filters.range === val}
                 onClick={() =>
-                  onUpdateFilters({ range: val, all: val === "all" }, true)
+                  onUpdateFilters(
+                    { range: val, date: "", all: val === "all" },
+                    true,
+                  )
                 }
               >
                 {label}
@@ -537,15 +605,28 @@ export function HistoryView({
           className="filter-summary-bar"
           hidden={!hasFilter}
         >
-          <span id="group-result" role="status">
-            {summaryText || `已筛选 · 命中 ${rows.length} 场`}
+          <span className="filter-summary-main">
+            {filters.date && (
+              <button
+                type="button"
+                className="date-filter-chip"
+                data-clear-date=""
+                onClick={() => onUpdateFilters({ date: "" }, true)}
+              >
+                <span>已按日期筛选：{filters.date}</span>
+                <X className="vis-ico" strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            )}
+            <span id="group-result" role="status">
+              {summaryText || `已筛选 · 命中 ${rows.length} 场`}
+            </span>
           </span>
           <button
             type="button"
             id="clear"
             onClick={() =>
               onUpdateFilters(
-                { query: "", players: 0, rounds: 0, status: "" },
+                { date: "", query: "", players: 0, rounds: 0, status: "" },
                 true,
               )
             }
@@ -697,11 +778,24 @@ export function HistoryView({
                   />
                 )}
               </div>
+
+              {games.length > 0 && (
+                <ActivityHeatmap
+                  calendar={activityCalendar}
+                  selectedDate={filters.date}
+                  onSelectDate={(date) => onUpdateFilters({ date }, true)}
+                />
+              )}
             </div>
 
             <div id="panel-combat" hidden={filters.analysisTab !== "combat"}>
               {model.count ? (
                 <>
+                  <RadarChart
+                    data={radarData}
+                    compareTarget={activeRadarCompare}
+                    onChangeCompare={setRadarCompare}
+                  />
                   <div className="combat-block">
                     <h3>
                       <Sword
@@ -952,7 +1046,7 @@ export function HistoryView({
                     ))}
                   </div>
                   <small className="muted">
-                    点击任意牌友可直接筛选共同牌桌与走势。
+                    点击任意牌友查看双人交锋档案，或一键筛选共同牌桌。
                   </small>
                   <div>
                     {sortedPeers.map((p) => {
@@ -960,21 +1054,16 @@ export function HistoryView({
                         4,
                         Math.round((Math.abs(p.net) / maxPeerAbs) * 100),
                       );
+                      const isSelected = activeSelectedPeer === p.name;
                       return (
                         <button
                           key={p.name}
                           type="button"
-                          className="peer-row-btn"
+                          className={`peer-row-btn${isSelected ? " is-selected" : ""}`}
                           data-filter-peer={p.name}
+                          aria-pressed={isSelected}
                           onClick={() =>
-                            onUpdateFilters(
-                              {
-                                query: p.name,
-                                refine: true,
-                                analysisTab: "trend",
-                              },
-                              true,
-                            )
+                            setSelectedPeer(isSelected ? "" : p.name)
                           }
                         >
                           <span>
@@ -1005,6 +1094,24 @@ export function HistoryView({
                       );
                     })}
                   </div>
+
+                  <PeerMatrix
+                    matrix={peerMatrix}
+                    selectedPeer={activeSelectedPeer}
+                    profile={peerProfile}
+                    onSelectPeer={setSelectedPeer}
+                    onFilterPeer={(name) =>
+                      onUpdateFilters(
+                        {
+                          query: name,
+                          date: "",
+                          refine: true,
+                          analysisTab: "trend",
+                        },
+                        true,
+                      )
+                    }
+                  />
                 </>
               ) : (
                 <p className="empty">当前筛选范围内暂无同桌牌友数据。</p>
@@ -1061,6 +1168,7 @@ export function HistoryView({
                   onUpdateFilters(
                     {
                       range: "all",
+                      date: "",
                       all: true,
                       query: "",
                       players: 0,
@@ -1124,13 +1232,16 @@ export function HistoryView({
                 {filters.byHand
                   ? "没有符合条件的记录。"
                   : "没有符合条件的牌桌。"}
-                {filters.range !== "all" && (
+                {(filters.range !== "all" || filters.date) && (
                   <button
                     type="button"
                     className="text-button"
                     id="widen"
                     onClick={() =>
-                      onUpdateFilters({ range: "all", all: true }, true)
+                      onUpdateFilters(
+                        { range: "all", date: "", all: true },
+                        true,
+                      )
                     }
                   >
                     跨月查找

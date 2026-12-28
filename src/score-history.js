@@ -28,6 +28,7 @@ export function gameRows(
   {
     month = "",
     days = 0,
+    date = "",
     query = "",
     players = 0,
     rounds = 0,
@@ -48,7 +49,9 @@ export function gameRows(
         (status === "active" && g.finished)
       )
         return false;
-      if (cutoff) {
+      if (date) {
+        if (!localStamp(g.updatedAt ?? null).startsWith(date)) return false;
+      } else if (cutoff) {
         const ts = g.updatedAt ? new Date(g.updatedAt).getTime() : NaN;
         if (!Number.isFinite(ts) || ts < cutoff) return false;
       } else if (month && !localStamp(g.updatedAt ?? null).startsWith(month)) {
@@ -86,6 +89,10 @@ export function gameRows(
         heading,
         date,
         time: stamp.slice(11),
+        updatedAt: g.updatedAt ?? null,
+        ...(g.scores && { scores: g.scores }),
+        ...(g.start != null && { start: g.start }),
+        ...(g.createdAt !== undefined && { createdAt: g.createdAt }),
         ...(g.events && { events: g.events, names: g.names }),
         ...(g.names && !g.events && { names: g.names }),
         ...(g.memberIds && { memberIds: g.memberIds }),
@@ -300,9 +307,13 @@ export function reviewEvents(room, seat) {
       hand: h.hand,
       honba: h.honba,
       delta,
+      ...(Array.isArray(h.delta) && { deltas: [...h.delta] }),
       role,
+      dealerSeat: h.before?.dealer ?? null,
       ...(dealer !== undefined && { dealer }),
       ...(e.riichi?.includes(seat) && { reach: true }),
+      ...(e.riichi?.length && { riichiSeats: [...e.riichi] }),
+      ...(e.tenpai?.length && { tenpaiSeats: [...e.tenpai] }),
       ...(kind === "win" && {
         winners: winners.map((w) => w.seat),
         from: e.loser,

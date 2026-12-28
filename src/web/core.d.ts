@@ -2,6 +2,7 @@ import type {
   FuState,
   PastGame,
   QuickState,
+  ReviewEvent,
   Room,
   RoomMember,
   RoomRules,
@@ -177,6 +178,7 @@ declare module "../score-history.js" {
     id: string;
     players: number;
     rounds: number;
+    mySeat: number;
     finished: boolean;
     rank: number;
     date: string;
@@ -186,10 +188,15 @@ declare module "../score-history.js" {
     penalties: number;
     reviewCount: number;
     namesText: string;
+    names?: string[];
+    memberIds?: string[];
+    scores?: number[];
+    start?: number;
     net: number;
     netText: string;
+    createdAt?: string | null;
     updatedAt: string | null;
-    events?: unknown[];
+    events?: ReviewEvent[];
   }
   export interface HandRow {
     index: number;
@@ -432,4 +439,143 @@ declare module "../hand-eval.js" {
     } | null;
   }
   export function evaluateHand(input: EvaluateHandInput): EvaluateHandResult;
+}
+
+declare module "../stats-analytics.js" {
+  import type { GameRow } from "../score-history.js";
+
+  export type AnalyticsGameInput = PastGame | GameRow;
+
+  export interface RadarAxis {
+    id: "winRate" | "avgWin" | "riichi" | "dealerHold" | "lastAvoid" | "defense";
+    label: string;
+    score: number;
+    raw: string;
+    formula: string;
+    hasData: boolean;
+  }
+
+  export interface RadarSeries {
+    label: string;
+    hands: number;
+    games: number;
+    finishedGames: number;
+    axes: RadarAxis[];
+  }
+
+  export interface RadarPeerOption {
+    name: string;
+    games: number;
+    hands: number;
+  }
+
+  export interface SixAxisRadarResult {
+    self: RadarSeries;
+    baseline: RadarSeries | null;
+    availablePeers: RadarPeerOption[];
+    archetype: string;
+    archetypeNote: string;
+  }
+
+  export interface CalendarDay {
+    date: string;
+    dow: number;
+    col: number;
+    gamesCount: number;
+    handsCount: number;
+    net: number;
+    level: -3 | -2 | -1 | 0 | 1 | 2 | 3;
+    active: boolean;
+    future: boolean;
+  }
+
+  export interface CalendarHighlightDay {
+    date: string;
+    net: number;
+    gamesCount: number;
+    handsCount: number;
+  }
+
+  export interface ActivityCalendarResult {
+    weeks: number;
+    today: string;
+    columns: CalendarDay[][];
+    days: CalendarDay[];
+    monthLabels: Array<{ col: number; label: string }>;
+    activeDays: number;
+    currentStreak: number;
+    longestStreak: number;
+    bestDay: CalendarHighlightDay | null;
+    worstDay: CalendarHighlightDay | null;
+    totalNet: number;
+  }
+
+  export interface PeerMatrixCell {
+    rowPlayer: string;
+    colPlayer: string;
+    self: boolean;
+    directNet: number;
+    ronWins: number;
+    ronLosses: number;
+    sharedGames: number;
+    rankWins: number;
+  }
+
+  export interface PeerTrendPoint {
+    id: string;
+    date: string;
+    label: string;
+    myDelta: number;
+    peerDelta: number;
+    myCum: number;
+    peerCum: number;
+  }
+
+  export interface PeerProfileResult {
+    myName: string;
+    peerName: string;
+    sharedGames: number;
+    finishedSharedGames: number;
+    sharedHands: number;
+    myTotalNet: number;
+    peerTotalNet: number;
+    myRankAhead: number;
+    peerRankAhead: number;
+    myAvgRank: string;
+    peerAvgRank: string;
+    avgRankDiff: number | null;
+    directRonWon: { count: number; points: number };
+    directRonLost: { count: number; points: number };
+    directNet: number;
+    sharedTrend: PeerTrendPoint[];
+  }
+
+  export interface PeerMatrixResult {
+    myName: string;
+    players: string[];
+    rows: PeerMatrixCell[][];
+    byName: Record<string, Record<string, PeerMatrixCell>>;
+    maxAbsDirect: number;
+    buildPeerProfile: (peerName: string) => PeerProfileResult;
+  }
+
+  export function computeSixAxisRadar(
+    games: AnalyticsGameInput[],
+    compareTarget?: string,
+  ): SixAxisRadarResult;
+
+  export function computeActivityCalendar(
+    games: AnalyticsGameInput[],
+    options?: { weeks?: number; now?: number },
+  ): ActivityCalendarResult;
+
+  export function computePeerMatrix(
+    games: AnalyticsGameInput[],
+    myName?: string,
+  ): PeerMatrixResult;
+
+  export function buildPeerProfile(
+    games: AnalyticsGameInput[],
+    peerName: string,
+  ): PeerProfileResult;
 }

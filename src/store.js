@@ -189,6 +189,7 @@ export class Store {
           id: s.id,
           players: s.rules.players,
           rounds: s.rules.rounds ?? 0,
+          start: s.rules.start,
           hand: s.hand,
           ...(review && { events: reviewEvents(s, mySeat) }),
           endReason: s.history.at(-1)?.end?.reason,
@@ -201,6 +202,7 @@ export class Store {
           ).length,
           penalties: s.history.filter((h) => h.kind === "chombo").length,
           reviewCount: s.history.filter((h) => drawWarning(h.event)).length,
+          createdAt: s.createdAt ?? null,
           updatedAt: s.history.at(-1)?.createdAt ?? s.createdAt ?? null,
           memberIds: s.members.map((m) => m?.id || ""),
           names: s.members.map((m) =>

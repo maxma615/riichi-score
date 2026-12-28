@@ -722,7 +722,7 @@ button:where(
   .selected,
   [aria-pressed="true"]:not(.rule-option):not(.point-cell):not(.swap-seat):not(
       [data-set-theme]
-    ):not([data-atab])
+    ):not([data-atab]):not(.hm-cell):not(.peer-row-btn)
 ) {
   background: var(--selected);
   color: var(--accent);
@@ -767,7 +767,7 @@ input:focus {
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  button:not(:disabled):not(.primary):not(.delete-button):hover {
+  button:not(:disabled):not(.primary):not(.delete-button):not(.hm-cell):hover {
     background: var(--hover-tint);
   }
   .primary:not(:disabled):hover {
@@ -4003,6 +4003,801 @@ th:first-child {
   .yaku-hand-strip .mj-tile-winning,
   .he-hand-tray .mj-tile-winning {
     margin-left: 5px;
+  }
+}
+
+/* =====================================================================
+ * Phase 3: 战绩中心 2.0 (RadarChart · ActivityHeatmap · PeerMatrix)
+ * Google DESIGN.md flat craft: 1px hairlines, 4-8px radii, zero box nesting
+ * ===================================================================== */
+
+.filter-summary-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.date-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 7px;
+  font: 500 12px var(--mono);
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--selected-border);
+  border-radius: 4px;
+}
+.date-filter-chip .vis-ico {
+  width: 12px;
+  height: 12px;
+}
+
+/* 1. Six-Axis Radar Chart (#panel-combat) */
+.radar-block {
+  padding-top: 0;
+  border-top: 0;
+}
+.radar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.radar-head h3 {
+  margin: 0;
+}
+.radar-archetype {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--selected-border);
+  background: var(--selected);
+  color: var(--accent);
+  font: 600 12px/1.35 var(--sans);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.radar-compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 6px;
+}
+.radar-compare-bar::-webkit-scrollbar {
+  display: none;
+}
+.radar-compare-bar button {
+  flex: none;
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+}
+.radar-compare-bar button[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--selected-border);
+  color: var(--accent);
+  font-weight: 500;
+}
+.radar-stage {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0;
+}
+.radar-svg {
+  width: min(100%, 312px);
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.radar-ring,
+.radar-ring-outer {
+  fill: none;
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.radar-ring-outer {
+  stroke: var(--line-strong);
+}
+.radar-spoke {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.radar-spoke.is-active {
+  stroke: var(--selected-border);
+  stroke-width: 1.25;
+}
+.radar-poly-base {
+  fill: color-mix(in srgb, var(--muted) 12%, transparent);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+}
+.radar-poly-self {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.radar-dot-base {
+  fill: var(--muted);
+  stroke: var(--paper);
+  stroke-width: 1.2;
+}
+.radar-dot-self {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 1.6;
+}
+.radar-axis-hit {
+  cursor: pointer;
+  outline: none;
+}
+.radar-hit-circle {
+  fill: transparent;
+  stroke: none;
+}
+.radar-label {
+  fill: var(--ink);
+  stroke: none;
+  font: 500 11.5px/1 var(--sans);
+}
+.radar-label.is-selected {
+  fill: var(--accent);
+  font-weight: 600;
+}
+.radar-score-sub {
+  fill: var(--muted);
+  stroke: none;
+  font: 500 10px/1 var(--mono);
+}
+.radar-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 2px 0 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.radar-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.radar-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+}
+.radar-swatch.is-self {
+  border-top: 2px solid var(--accent);
+}
+.radar-swatch.is-base {
+  border-top: 1.5px dashed var(--muted);
+}
+.radar-inspector {
+  border-top: 1px solid var(--line);
+  padding: 9px 2px 2px;
+  display: grid;
+  gap: 3px;
+}
+.radar-inspector-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.radar-inspector-main strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+.radar-inspector-vals {
+  color: var(--muted);
+  font-size: 12px;
+}
+.radar-inspector-vals b {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.radar-inspector-vals small {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.radar-vs {
+  margin: 0 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.radar-inspector-note {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+/* 2. Activity Calendar Heatmap (#panel-trend) */
+.heatmap-section {
+  padding: 16px 0 4px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.heatmap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.heatmap-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.heatmap-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.hm-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.heatmap-kpis {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.heatmap-kpis b {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--ink);
+}
+.heatmap-kpis b.positive {
+  color: var(--positive);
+}
+.heatmap-kpis b.negative {
+  color: var(--red);
+}
+.hm-dot {
+  opacity: 0.5;
+}
+.heatmap-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.heatmap-board {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: max-content;
+}
+.heatmap-weekdays {
+  display: grid;
+  grid-template-rows: 15px repeat(7, 11px);
+  gap: 3px;
+  align-items: center;
+}
+.hm-corner {
+  height: 15px;
+}
+.hm-dow {
+  font-size: 9.5px;
+  line-height: 11px;
+  color: var(--muted);
+  text-align: right;
+  width: 12px;
+}
+.heatmap-weeks {
+  display: inline-flex;
+  gap: 3px;
+}
+.hm-col {
+  display: grid;
+  grid-template-rows: 15px repeat(7, 11px);
+  gap: 3px;
+}
+.hm-month {
+  font: 500 9.5px/15px var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: visible;
+  width: 11px;
+}
+.hm-cell {
+  width: 11px;
+  height: 11px;
+  min-width: 11px;
+  min-height: 11px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2.5px;
+  display: block;
+}
+.hm-empty,
+.hm-lv-0 {
+  background: var(--fog);
+  border-color: var(--line);
+}
+.hm-future {
+  background: transparent;
+  border-color: transparent;
+}
+.hm-lv-even {
+  background: var(--line-strong);
+}
+.hm-lv-p1 {
+  background: color-mix(in srgb, var(--positive) 28%, var(--paper));
+}
+.hm-lv-p2 {
+  background: color-mix(in srgb, var(--positive) 58%, var(--paper));
+}
+.hm-lv-p3 {
+  background: var(--positive);
+}
+.hm-lv-n1 {
+  background: color-mix(in srgb, var(--red) 28%, var(--paper));
+}
+.hm-lv-n2 {
+  background: color-mix(in srgb, var(--red) 58%, var(--paper));
+}
+.hm-lv-n3 {
+  background: var(--red);
+}
+button.hm-cell {
+  cursor: pointer;
+}
+button.hm-cell:hover {
+  border-color: var(--ink);
+}
+button.hm-cell.is-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.heatmap-selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--selected);
+  font-size: 12px;
+  color: var(--ink);
+}
+.heatmap-selection b {
+  font-family: var(--mono);
+}
+.hm-clear-btn {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  border: 1px solid var(--selected-border);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+/* 3. Peer Matrix & Dual-Player Matchup Profile (#panel-peers) */
+.peer-row-btn.is-selected {
+  background: var(--axis-tint);
+  border-left: 2.5px solid var(--accent);
+  padding-left: 8px;
+}
+.peer-matrix-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.peer-matrix-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.peer-matrix-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.peer-matrix-head small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.peer-matrix-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.peer-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  text-align: center;
+}
+.peer-matrix-table th,
+.peer-matrix-table td {
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+}
+.peer-matrix-table tr:last-child th,
+.peer-matrix-table tr:last-child td {
+  border-bottom: 0;
+}
+.peer-matrix-table th:last-child,
+.peer-matrix-table td:last-child {
+  border-right: 0;
+}
+.peer-matrix-table th {
+  background: var(--fog);
+  font-weight: 500;
+  text-align: center;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.peer-matrix-table tbody th {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.pm-corner {
+  padding: 6px 8px !important;
+  font-size: 10.5px;
+  color: var(--muted);
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+.pm-col-self,
+.pm-row-self {
+  display: block;
+  padding: 6px 8px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.pm-hdr-btn {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-hdr-btn:hover {
+  background: var(--hover-tint);
+}
+.pm-hdr-btn.is-selected {
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 600;
+}
+.pm-row-selected th {
+  box-shadow: inset 2.5px 0 0 var(--accent);
+}
+.pm-cell {
+  font-family: var(--mono);
+  font-size: 11px;
+  min-width: 48px;
+}
+.pm-cell-btn {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+.pm-cell-btn:hover {
+  background: var(--hover-tint);
+}
+.pm-diag {
+  color: var(--muted);
+  opacity: 0.45;
+  padding: 6px 5px !important;
+}
+.pm-flat {
+  color: var(--muted);
+}
+.pm-pos-1 {
+  background: color-mix(in srgb, var(--positive) 10%, var(--surface));
+  color: var(--positive);
+}
+.pm-pos-2 {
+  background: color-mix(in srgb, var(--positive) 18%, var(--surface));
+  color: var(--positive);
+  font-weight: 600;
+}
+.pm-pos-3 {
+  background: color-mix(in srgb, var(--positive) 26%, var(--surface));
+  color: var(--positive);
+  font-weight: 600;
+}
+.pm-neg-1 {
+  background: color-mix(in srgb, var(--red) 10%, var(--surface));
+  color: var(--red);
+}
+.pm-neg-2 {
+  background: color-mix(in srgb, var(--red) 18%, var(--surface));
+  color: var(--red);
+  font-weight: 600;
+}
+.pm-neg-3 {
+  background: color-mix(in srgb, var(--red) 26%, var(--surface));
+  color: var(--red);
+  font-weight: 600;
+}
+
+/* Inline Dual-Player Matchup Profile */
+.peer-profile-card {
+  margin-top: 14px;
+  padding: 14px 0 2px;
+  border-top: 1.5px solid var(--accent);
+  display: grid;
+  gap: 12px;
+}
+.peer-profile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.peer-profile-head small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.peer-profile-head h4 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pp-vs {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 3px;
+}
+.peer-profile-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pp-filter-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  border: 1px solid var(--selected-border);
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 500;
+}
+.pp-close-btn {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+.peer-profile-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.peer-profile-kpis > div {
+  padding-right: 8px;
+}
+.peer-profile-kpis > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+.peer-profile-kpis small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.peer-profile-kpis b {
+  display: block;
+  font: 600 16px/1.25 var(--mono);
+  margin: 2px 0;
+}
+.peer-direct-compare {
+  display: grid;
+  gap: 6px;
+}
+.pdc-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pdc-labels b,
+.pdc-labels span {
+  font-family: var(--mono);
+}
+.pdc-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 2px;
+  overflow: hidden;
+  gap: 2px;
+  background: var(--fog);
+}
+.pdc-fill-pos {
+  background: var(--positive);
+  border-radius: 2px;
+}
+.pdc-fill-neg {
+  background: var(--red);
+  border-radius: 2px;
+}
+.dual-trend-wrap {
+  display: grid;
+  gap: 6px;
+}
+.dual-trend-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dual-trend-head small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.dual-trend-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.dual-trend-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dual-trend-legend b {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.dt-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 0;
+}
+.dt-swatch.is-self {
+  border-top: 2px solid var(--accent);
+}
+.dt-swatch.is-peer {
+  border-top: 1.5px dashed var(--muted);
+}
+.dual-trend-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.dt-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.dt-zero {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.45;
+}
+.dt-line-self {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dt-line-peer {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dt-dot-self {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 1.4;
+}
+.dt-dot-peer {
+  fill: var(--muted);
+  stroke: var(--paper);
+  stroke-width: 1.2;
+}
+.dt-axis {
+  fill: var(--muted);
+  stroke: none;
+  font: 500 9.5px/1 var(--mono);
+}
+
+@media (max-width: 480px) {
+  .hm-cell {
+    width: 10px;
+    height: 10px;
+    min-width: 10px;
+    min-height: 10px;
+  }
+  .heatmap-weekdays {
+    grid-template-rows: 14px repeat(7, 10px);
+    gap: 2.5px;
+  }
+  .hm-col {
+    grid-template-rows: 14px repeat(7, 10px);
+    gap: 2.5px;
+  }
+  .heatmap-weeks {
+    gap: 2.5px;
+  }
+  .peer-profile-kpis b {
+    font-size: 14.5px;
   }
 }
 

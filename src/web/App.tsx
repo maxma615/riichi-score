@@ -45,6 +45,7 @@ function initialFilters(): HistoryFilters {
   return {
     month: localStamp().slice(0, 7),
     range: "month",
+    date: "",
     all: false,
     query: "",
     players: 0,
@@ -611,6 +612,7 @@ export function App() {
                 handleUpdateFilters(
                   {
                     range: "all",
+                    date: "",
                     all: true,
                     query: "",
                     players: 0,
@@ -880,7 +882,7 @@ export function App() {
               aria-pressed={filters.range === "all"}
               onClick={() => {
                 closeModal();
-                handleUpdateFilters({ range: "all", all: true }, true);
+                handleUpdateFilters({ range: "all", date: "", all: true }, true);
               }}
             >
               全部月份
@@ -896,7 +898,7 @@ export function App() {
                 onClick={() => {
                   closeModal();
                   handleUpdateFilters(
-                    { month, range: "month", all: false },
+                    { month, range: "month", date: "", all: false },
                     true,
                   );
                 }}

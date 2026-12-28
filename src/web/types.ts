@@ -60,12 +60,36 @@ export interface Room {
   mySeat: number;
 }
 
+export interface ReviewEvent {
+  at?: string;
+  hand: number;
+  honba: number;
+  delta: number;
+  deltas?: number[];
+  role: string;
+  dealer?: boolean;
+  dealerSeat?: number | null;
+  reach?: boolean;
+  riichiSeats?: number[];
+  tenpaiSeats?: number[];
+  winners?: number[];
+  from?: number;
+  fu?: string;
+  tier?: string;
+  winDeltas?: number[];
+  ready?: boolean;
+  mangan?: boolean;
+  reason?: string;
+  offender?: number;
+}
+
 export interface PastGame {
   id: string;
   players: number;
   rounds: number;
+  start?: number;
   hand: number;
-  events?: unknown[];
+  events?: ReviewEvent[];
   endReason?: string;
   finished: boolean;
   scores: number[];
@@ -74,6 +98,7 @@ export interface PastGame {
   hands: number;
   penalties: number;
   reviewCount: number;
+  createdAt?: string | null;
   updatedAt: string | null;
   memberIds: string[];
   names: string[];
@@ -121,6 +146,7 @@ export type PeerSort = "net" | "direct" | "hands";
 export interface HistoryFilters {
   month: string;
   range: RangeKey;
+  date: string;
   all: boolean;
   query: string;
   players: number;
